@@ -1,0 +1,15 @@
+# Pinned to what actually resolved on this cluster (Python 3.11.7, linux-x86_64, 2026-12-05).
+#
+# MHCflurry 2.5.x is a PyTorch package -- no TensorFlow anywhere in the tree -- and we need
+# torch for REINFORCE anyway, so there is exactly one deep-learning dependency.
+#
+# setup.sh installs with --extra-index-url https://download.pytorch.org/whl/cpu so that torch
+# comes as the ~200 MB CPU wheel instead of pulling ~2.5 GB of CUDA libraries. CPU is enough.
+mhcflurry==2.5.36
+torch==2.15.0+cpu
+numpy==2.4.6
+pandas==3.1.2
+scikit-learn==1.9.1
+pyyaml==6.0.4
+matplotlib==3.11.2
+pytest==9.2.0

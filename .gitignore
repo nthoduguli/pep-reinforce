@@ -221,3 +221,13 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# --- pep-reinforce -------------------------------------------------------
+# MHCflurry model cache (~190 MB), fetched by setup.sh
+mhcflurry-models/
+.venv/
+checkpoints/
+logs/
+slurm-*.out
+.env
+# Keep results/*.csv: they are small and the figures are rebuilt from them.
