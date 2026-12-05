@@ -20,11 +20,27 @@ peptide at termination, so an early stop costs one oracle call". Those cannot bo
 hold: deciding whether to stop at step t requires scoring the peptide at step t.
 So `early_stop_threshold` is an explicit option:
 
-  None (default)  score only at t = n_steps. Exactly 1 oracle call per episode.
-  float           score after every mutation. Up to n_steps calls per episode,
-                  and the budget must be read accordingly.
+  float (default 0.75)  score after every mutation; stop the first time the score
+                        passes the threshold. Up to n_steps calls per episode.
+  None                  score only at t = n_steps. Exactly 1 oracle call per
+                        episode, but the agent can never lock in a win.
 
-Both are honest; they just cost different amounts. The default is the cheap one.
+We default to early stopping even though it costs up to 5x the oracle calls,
+because it buys two things. The agent can *commit*: without it, a peptide that is
+already good at step 2 must still be mutated three more times, and a uniformly
+random forced mutation costs a high scorer about 0.23 presentation score. And
+because a successful episode then ends early and costs fewer calls, "oracle calls
+to reach a fixed success rate" becomes a meaningful sample-efficiency metric
+rather than a restatement of the episode count.
+
+Two consequences to keep in mind when reading results:
+
+  * Episode length becomes policy-dependent, so a better policy gets more
+    episodes out of the same budget. Compare at equal calls, never equal updates.
+  * The terminal reward is *truncated*: an episode stops at the first peptide
+    above the threshold rather than the best one it might have reached. That
+    biases mean terminal reward down while pushing success rate up, so every
+    method being compared must run under the same stopping rule.
 """
 
 from __future__ import annotations
@@ -84,7 +100,7 @@ class MutationEnv:
         oracle: Oracle,
         n_steps: int = 5,
         success_threshold: float = 0.75,
-        early_stop_threshold: float | None = None,
+        early_stop_threshold: float | None = 0.75,
         peptide_length: int = PEPTIDE_LENGTH,
         start_peptides: list[str] | None = None,
     ) -> None:
@@ -94,7 +110,8 @@ class MutationEnv:
           n_steps: T, the mutation budget per episode.
           success_threshold: only used for reporting the success rate. Changing it
             does not change the dynamics.
-          early_stop_threshold: see the module docstring. None = score once, at T.
+          early_stop_threshold: stop the first time the score passes this. See the
+            module docstring for the cost. None = score once, at T.
           start_peptides: pool of start states to sample from (e.g. real proteome
             9-mers). None = uniformly random 9-mers, as in SPEC.md.
         """

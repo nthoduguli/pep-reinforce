@@ -25,6 +25,7 @@ RESULTS = pathlib.Path(__file__).resolve().parents[1] / "results"
 FIELDS = [
     "method",
     "n_steps",
+    "early_stop",
     "seed",
     "n",
     "mean_score",
@@ -35,6 +36,7 @@ FIELDS = [
     "mean_pairwise_hamming",
     "oracle_calls",
     "calls_per_peptide",
+    "successes_per_1k_calls",
 ]
 
 
@@ -49,31 +51,42 @@ def main() -> int:
     oracle = MHCflurryOracle()
     rows = []
 
+    # early_stop=None reproduces the fixed-horizon dynamics; 0.75 is the default
+    # the env now ships. Both are measured so the REINFORCE comparison can be
+    # made against a baseline run under the *same* stopping rule.
+    configs = [
+        ("random_start", random_start, 5, None),
+        ("random_mutation", random_mutation, 1, None),
+        ("random_mutation", random_mutation, 5, None),
+        ("random_mutation", random_mutation, 20, None),
+        ("random_mutation", random_mutation, 5, args.threshold),
+        ("random_mutation", random_mutation, 20, args.threshold),
+    ]
+
     for seed in range(args.seeds):
-        for method_name, fn, n_steps in [
-            ("random_start", random_start, 5),
-            ("random_mutation", random_mutation, 1),
-            ("random_mutation", random_mutation, 5),
-            ("random_mutation", random_mutation, 20),
-        ]:
+        for method_name, fn, n_steps, early_stop in configs:
             env = MutationEnv(
-                oracle=oracle, n_steps=n_steps, success_threshold=args.threshold
+                oracle=oracle,
+                n_steps=n_steps,
+                success_threshold=args.threshold,
+                early_stop_threshold=early_stop,
             )
             result = fn(env, args.episodes, np.random.default_rng(seed))
             row = {
                 "method": method_name,
                 "n_steps": n_steps,
+                "early_stop": "off" if early_stop is None else f"{early_stop:g}",
                 "seed": seed,
                 **result.summary(args.threshold),
             }
             rows.append(row)
             print(
-                f"{method_name:<16} T={n_steps:<3} seed={seed}  "
-                f"mean={row['mean_score']:.4f}  median={row['median_score']:.4f}  "
-                f"succ={row['success_rate']:.4f}  "
-                f"uniq={row['unique_fraction']:.3f}  "
-                f"ham={row['mean_pairwise_hamming']:.2f}  "
-                f"calls={row['oracle_calls']}"
+                f"{method_name:<16} T={n_steps:<3} stop={row['early_stop']:<5} "
+                f"seed={seed}  "
+                f"mean={row['mean_score']:.4f}  succ={row['success_rate']:.4f}  "
+                f"calls/ep={row['calls_per_peptide']:.2f}  "
+                f"succ/1k={row['successes_per_1k_calls']:.2f}  "
+                f"uniq={row['unique_fraction']:.3f}"
             )
 
     out = pathlib.Path(args.out)
@@ -88,17 +101,33 @@ def main() -> int:
 
     # Aggregate across seeds, which is how any number in the deck must be read.
     print("\nmean over seeds (+- sd):")
-    keys = sorted({(r["method"], r["n_steps"]) for r in rows})
-    for method_name, n_steps in keys:
+    seen = []
+    for row in rows:
+        key = (row["method"], row["n_steps"], row["early_stop"])
+        if key not in seen:
+            seen.append(key)
+    for method_name, n_steps, early_stop in seen:
         subset = [
-            r for r in rows if r["method"] == method_name and r["n_steps"] == n_steps
+            r
+            for r in rows
+            if (r["method"], r["n_steps"], r["early_stop"])
+            == (method_name, n_steps, early_stop)
         ]
-        means = np.array([r["mean_score"] for r in subset])
-        succ = np.array([r["success_rate"] for r in subset])
+
+        def spread(field, subset=subset):
+            values = np.array([r[field] for r in subset])
+            return values.mean(), values.std(ddof=1) if len(values) > 1 else 0.0
+
+        mean_m, mean_s = spread("mean_score")
+        succ_m, succ_s = spread("success_rate")
+        per1k_m, per1k_s = spread("successes_per_1k_calls")
+        calls_m, _ = spread("calls_per_peptide")
         print(
-            f"  {method_name:<16} T={n_steps:<3} "
-            f"mean={means.mean():.4f}+-{means.std(ddof=1):.4f}  "
-            f"succ={succ.mean():.4f}+-{succ.std(ddof=1):.4f}"
+            f"  {method_name:<16} T={n_steps:<3} stop={early_stop:<5} "
+            f"mean={mean_m:.4f}+-{mean_s:.4f}  "
+            f"succ={succ_m:.4f}+-{succ_s:.4f}  "
+            f"calls/ep={calls_m:.2f}  "
+            f"succ/1k={per1k_m:.2f}+-{per1k_s:.2f}"
         )
     return 0
 

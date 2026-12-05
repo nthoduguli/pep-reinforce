@@ -37,7 +37,7 @@ oracle call scores at most a few dozen 9-mers and thread contention costs more t
 
 ```bash
 python -m pep_reinforce.smoke_test     # scores known epitopes, checks the oracle
-python -m pytest tests/ -q             # 23 tests, ~20 s
+python -m pytest tests/ -q             # 24 tests, ~20 s
 python scripts/run_baselines.py        # reference methods -> results/baselines.csv
 ```
 
@@ -105,33 +105,61 @@ stop at step `t` means scoring the peptide at step `t`. So it is an explicit opt
 
 | `early_stop_threshold` | Behaviour | Cost |
 | --- | --- | --- |
-| `None` (default) | score only at `t = n_steps` | exactly 1 call/episode |
-| `float` | score after every mutation | up to `n_steps` calls/episode |
+| `0.75` (default) | score after every mutation, stop when it passes | up to `n_steps` calls/episode |
+| `None` | score only at `t = n_steps` | exactly 1 call/episode |
 
-The default is the cheap one. `success_threshold=0.75` is reporting-only and never changes dynamics.
+Early stopping is **more** expensive, not less — the spec had this backwards. We keep it on anyway,
+because it lets the agent *commit* to a win (without it, a good peptide at step 2 must still be
+mutated three more times, and a uniformly random forced mutation costs a high scorer ~0.23
+presentation score), and because a successful episode then ends early, which makes "oracle calls to
+reach a fixed success rate" a real sample-efficiency metric rather than a restatement of the episode
+count.
+
+Two consequences when reading any result:
+
+- Episode length becomes policy-dependent, so a better policy gets more episodes from the same
+  budget. **Compare at equal calls, never equal updates.**
+- The terminal reward is **truncated** — an episode stops at the first peptide over the threshold,
+  not the best one it might have reached. That biases mean terminal reward *down* while pushing
+  success rate *up*, so every method compared must run under the same stopping rule.
+
+`success_threshold=0.75` is reporting-only and never changes dynamics.
 
 ## Where we start from: the feedback-free references
 
 2000 episodes x 3 seeds, uniformly random start states, MHCflurry presentation score
-(`results/baselines.csv`):
+(`results/baselines.csv`). The last column is the budget-honest one:
 
-| Method | T | Mean score | Success rate (>0.75) |
-| --- | --- | --- | --- |
-| random start (no mutations) | — | 0.0462 ± 0.0026 | 1.48% ± 0.25% |
-| random mutation | 1 | 0.0462 ± 0.0018 | 1.53% ± 0.20% |
-| random mutation | 5 | 0.0465 ± 0.0034 | 1.50% ± 0.26% |
-| random mutation | 20 | 0.0472 ± 0.0021 | 1.38% ± 0.43% |
+| Method | T | Early stop | Mean score | Success rate | Calls/ep | **Successes / 1k calls** |
+| --- | --- | --- | --- | --- | --- | --- |
+| random start (no mutations) | — | off | 0.0462 ± 0.0026 | 1.48% | 1.00 | **14.8 ± 2.5** |
+| random mutation | 1 | off | 0.0462 ± 0.0018 | 1.53% | 1.00 | **15.3 ± 2.0** |
+| random mutation | 5 | off | 0.0465 ± 0.0034 | 1.50% | 1.00 | **15.0 ± 2.7** |
+| random mutation | 20 | off | 0.0472 ± 0.0021 | 1.38% | 1.00 | **13.8 ± 4.3** |
+| random mutation | 5 | 0.75 | 0.0605 ± 0.0029 | 3.62% | 4.91 | **7.4 ± 0.5** |
+| random mutation | 20 | 0.75 | 0.1168 ± 0.0033 | 10.55% | 18.87 | **5.6 ± 0.2** |
 
-Random mutation is **indistinguishable from not mutating at all**, at any T. That is correct, not a
-bug: uniform random substitution is a random walk whose stationary distribution is the uniform
-distribution over 9-mers, which is where the episodes started. It is a useful check that the
-environment is doing nothing accidentally helpful, and it makes the null hypothesis sharp — any
+Three things to carry forward.
+
+**Random mutation without early stopping is indistinguishable from not mutating at all**, at any T.
+That is correct, not a bug: uniform random substitution is a random walk whose stationary
+distribution is the uniform distribution over 9-mers, which is where episodes started. It confirms
+the environment does nothing accidentally helpful, and makes the null hypothesis sharp — any
 improvement REINFORCE shows is the learning, not the mutation operator.
 
-Two things to carry forward. The score distribution is **very skewed** (mean 0.046, median 0.0075),
-so mean terminal reward is a tail statistic and should always be shown next to the success rate.
-And random 9-mers clear 0.75 about **1.5%** of the time, so uniform random *sampling* finds roughly
-30 binders per 2000 calls for free — that, not the mean score, is the bar to beat.
+**Early stopping flatters per-episode numbers and hurts per-call ones.** It hands random mutation
+5 lottery tickets instead of 1, so success rate more than doubles (1.5% → 3.6%, and 10.6% at T=20)
+while efficiency halves (15.0 → 7.4 → 5.6 successes per 1k calls). This is why the
+`successes_per_1k_calls` column exists, and why a baseline must never be quoted under a different
+stopping rule than the method it is compared to.
+
+**The bar is ~15 successes per 1000 oracle calls** — plain random sampling. Under early stopping at
+T=5 (4.91 calls/episode), REINFORCE needs a per-episode success rate above **~7.4%** merely to *tie*
+uniform random sampling. That is the number the ablation has to clear, and it is a far harder target
+than "mean reward goes up".
+
+Also note the score distribution is **very skewed** (mean 0.046, median 0.0075), so mean terminal
+reward is a tail statistic and should always be shown beside the success rate.
 
 ## Layout
 
@@ -146,7 +174,7 @@ pep_reinforce/
   metrics.py             success rate, diversity, summary
   smoke_test.py          build step 1 check
 scripts/run_baselines.py build step 2 check -> results/baselines.csv
-tests/                   23 tests; the MHCflurry ones skip without models
+tests/                   24 tests; the MHCflurry ones skip without models
 results/                 small CSVs, committed so figures can be rebuilt
 ```
 

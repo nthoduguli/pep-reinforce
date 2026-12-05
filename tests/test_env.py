@@ -10,7 +10,20 @@ from pep_reinforce.oracle import OracleBudgetExceeded, ToyOracle
 
 
 def make_env(**kwargs):
+    """Env with early stopping OFF unless a test asks for it.
+
+    The class default is early_stop_threshold=0.75 (see test_default_is_early_
+    stopping); tests that want the fixed-horizon dynamics say so explicitly so
+    they keep testing what their names claim.
+    """
+    kwargs.setdefault("early_stop_threshold", None)
     return MutationEnv(oracle=ToyOracle(), **kwargs)
+
+
+def test_default_is_early_stopping_at_the_success_threshold():
+    env = MutationEnv(oracle=ToyOracle())
+    assert env.early_stop_threshold == 0.75
+    assert env.success_threshold == 0.75
 
 
 def test_string_index_roundtrip():
@@ -110,7 +123,7 @@ def test_terminates_after_exactly_n_steps_without_early_stopping():
 
 def test_one_oracle_call_per_episode_without_early_stopping():
     oracle = ToyOracle()
-    env = MutationEnv(oracle=oracle, n_steps=5)
+    env = MutationEnv(oracle=oracle, n_steps=5, early_stop_threshold=None)
     random_mutation(env, 64, np.random.default_rng(0))
     assert oracle.n_calls == 64
 

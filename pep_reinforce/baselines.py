@@ -28,6 +28,12 @@ class BaselineResult:
         out = summarize(self.peptides, self.scores, threshold)
         out["oracle_calls"] = self.oracle_calls
         out["calls_per_peptide"] = self.oracle_calls / max(len(self.peptides), 1)
+        # The budget-honest figure: success rate per episode is not comparable
+        # across methods that spend different numbers of calls per episode.
+        n_success = out["success_rate"] * len(self.peptides)
+        out["successes_per_1k_calls"] = (
+            1000 * n_success / self.oracle_calls if self.oracle_calls else float("nan")
+        )
         return out
 
 
