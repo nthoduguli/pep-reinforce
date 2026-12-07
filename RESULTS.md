@@ -5,14 +5,15 @@ reasoning behind the design choices is in [DESIGN.md](DESIGN.md).
 
 Everything here comes from 54 training runs (3 baseline modes x 3 entropy
 coefficients x 3 seeds x 2 success thresholds) plus 9 reference-method runs, each
-charged **256,000 oracle calls** — 13.8 million MHCflurry scores in total. All 63
-Slurm tasks completed; see `results/logs/`.
+charged **256,000 oracle calls** — 13.8 million MHCflurry scores for the grid, 16.1
+million including the reference runs. All 63 Slurm tasks completed; see
+`results/logs/`. The design is drawn in `fig1b_experiment_design`.
 
 Reproduce with:
 
 ```bash
 source env.sh
-sbatch scripts/submit_grid.sbatch        # 54 tasks, ~7 min each, all parallel
+sbatch scripts/submit_grid.sbatch        # 54 tasks, ~11 min each, all parallel
 sbatch scripts/submit_references.sbatch  # 9 tasks
 python scripts/make_figures.py           # figures + results/summary_table.csv
 ```
@@ -262,6 +263,7 @@ Walkthrough and supplemental figures (single versions, not per-threshold):
 
 | file | shows |
 | --- | --- |
+| `fig1b_experiment_design` | the factorial design and its oracle-call budget, at a glance |
 | `walkthrough/walkthrough_forward_pass` | one forward pass with real activations — the Level 3 walkthrough |
 | `walkthrough/walkthrough_episode_trace` | one episode end to end, with the credit-assignment arithmetic |
 | `fig6_entropy_dose_response` | β extended to 0.1 and 0.3 — the interior optimum |

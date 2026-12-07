@@ -12,7 +12,7 @@
 \begin{figure}[t]
   \centering
   \includegraphics[width=\linewidth]{{figures/fig3_learning_curves}.pdf}
-  \caption{\textbf{Learning is not the hard part (entropy 0.01, threshold 0.75).} All three modes reach a high score at a similar cost. What separates them is what happens AFTER: with no baseline the curve peaks and then decays, while both baselines hold. The baseline buys stability, not speed -- see fig4 for the sample-efficiency comparison, which is flat.}
+  \caption{\textbf{Learning is not the hard part (entropy 0.01, threshold 0.75).} All three modes reach a high score at a similar cost. What separates them is what happens AFTER: with no baseline the curve peaks and then decays, while both baselines hold. The baseline buys stability, not speed -- see fig4 for the sample-efficiency comparison, which is flat (1.3x between the fastest and slowest cell).}
   \label{fig:fig3_learning_curves}
 \end{figure}
 
@@ -26,21 +26,21 @@
 \begin{figure}[t]
   \centering
   \includegraphics[width=\linewidth]{{figures/fig5_grad_variance}.pdf}
-  \caption{\textbf{Is it noisier, or just bigger? (entropy 0.01, threshold 0.75).} Read both panels or neither. Left: no baseline looks $\sim$100x noisier. Right: divide by the mean per-episode gradient norm squared and the ordering REVERSES. With no baseline the advantage is never centred, so its gradients are 11.7x longer, and 11.7$^2$ $\approx$ 136 accounts for the whole raw gap. The baseline shrinks gradients; it does not reduce relative noise.}
+  \caption{\textbf{Is it noisier, or just bigger? (entropy 0.01, threshold 0.75).} Read both panels or neither. Left: no baseline looks $\sim$38x noisier. Right: divide by the mean per-episode gradient norm squared and the ordering REVERSES. With no baseline the advantage is never centred, so its gradients are 11.7x longer, and 11.7$^2$ $\approx$ 136 is more than enough to account for the raw gap. The baseline shrinks gradients; it does not reduce relative noise.}
   \label{fig:fig5_grad_variance}
 \end{figure}
 
 \begin{figure}[t]
   \centering
   \includegraphics[width=\linewidth]{{figures/fig7_pooled_diversity}.pdf}
-  \caption{\textbf{Batch diversity, pooled over 64 independent start states (threshold 0.75).} This is NOT a mode-collapse test. Every episode in a batch starts from a different random 9-mer, and independent random 9-mers are already 8.55 Hamming apart, so most of what is plotted here is the spread of the START STATES. At entropy 0 the converged policy returns ONE peptide per start state and still scores $\sim$5.5 on this axis. For the policy's own spread, see fig8\_fixed\_start\_diversity.}
+  \caption{\textbf{Batch diversity, pooled over 64 independent start states (threshold 0.75).} This is NOT a mode-collapse test. Every episode in a batch starts from a different random 9-mer, and independent random 9-mers are already 8.55 Hamming apart, so most of what is plotted here is the spread of the START STATES. At entropy 0 the converged policy maps each start state to essentially one endpoint and still scores 5.5-7.0 on this axis. For the policy's own spread, see fig8\_fixed\_start\_diversity.}
   \label{fig:fig7_pooled_diversity}
 \end{figure}
 
 \begin{figure}[t]
   \centering
   \includegraphics[width=\linewidth]{{figures/fig9_anchor_motif}.pdf}
-  \caption{\textbf{Recovered motif vs known HLA-A*02:01 anchors  (n=5220 peptides).} Nothing in the reward told the policy that P2 and P9 were special; it inferred that from the oracle alone. But the oracle is MHCflurry, so this shows the policy recovered the motif MHCflurry encodes -- which is consistent with the published biology, and is NOT a binding measurement. A second predictor has not been run.}
+  \caption{\textbf{Recovered motif vs known HLA-A*02:01 anchors  (n=5220 peptides).} Nothing in the reward told the policy that P2 and P9 were special; it inferred that from the oracle alone. But the oracle is MHCflurry, so this shows the policy recovered the motif MHCflurry encodes -- which is consistent with the published biology, and is NOT a binding measurement. The held-out predictor agrees (figS9).}
   \label{fig:fig9_anchor_motif}
 \end{figure}
 
@@ -54,7 +54,7 @@
 \begin{figure}[t]
   \centering
   \includegraphics[width=\linewidth]{{figures/figS2_learning_curves_t0.9}.pdf}
-  \caption{\textbf{Learning is not the hard part (entropy 0.01, threshold 0.9).} All three modes reach a high score at a similar cost. What separates them is what happens AFTER: with no baseline the curve peaks and then decays, while both baselines hold. The baseline buys stability, not speed -- see fig4 for the sample-efficiency comparison, which is flat.}
+  \caption{\textbf{Learning is not the hard part (entropy 0.01, threshold 0.9).} All three modes reach a high score at a similar cost. What separates them is what happens AFTER: with no baseline the curve peaks and then decays, while both baselines hold. The baseline buys stability, not speed -- see figS5 for the sample-efficiency comparison, where the spread is wider (1.8x across cells).}
   \label{fig:figS2_learning_curves_t0.9}
 \end{figure}
 
@@ -82,20 +82,20 @@
 \begin{figure}[t]
   \centering
   \includegraphics[width=\linewidth]{{figures/figS6_grad_variance_t0.9}.pdf}
-  \caption{\textbf{Is it noisier, or just bigger? (entropy 0.01, threshold 0.9).} Read both panels or neither. Left: no baseline looks $\sim$100x noisier. Right: divide by the mean per-episode gradient norm squared and the ordering REVERSES. With no baseline the advantage is never centred, so its gradients are 11.7x longer, and 11.7$^2$ $\approx$ 136 accounts for the whole raw gap. The baseline shrinks gradients; it does not reduce relative noise.}
+  \caption{\textbf{Is it noisier, or just bigger? (entropy 0.01, threshold 0.9).} Read both panels or neither. Left: no baseline looks $\sim$371x noisier. Right: divide by the mean per-episode gradient norm squared and the ordering REVERSES. With no baseline the advantage is never centred, so its gradients are 21.7x longer, and 21.7$^2$ $\approx$ 470 is more than enough to account for the raw gap. The baseline shrinks gradients; it does not reduce relative noise.}
   \label{fig:figS6_grad_variance_t0.9}
 \end{figure}
 
 \begin{figure}[t]
   \centering
   \includegraphics[width=\linewidth]{{figures/figS7_pooled_diversity_t0.9}.pdf}
-  \caption{\textbf{Batch diversity, pooled over 64 independent start states (threshold 0.9).} This is NOT a mode-collapse test. Every episode in a batch starts from a different random 9-mer, and independent random 9-mers are already 8.55 Hamming apart, so most of what is plotted here is the spread of the START STATES. At entropy 0 the converged policy returns ONE peptide per start state and still scores $\sim$5.5 on this axis. For the policy's own spread, see fig8\_fixed\_start\_diversity.}
+  \caption{\textbf{Batch diversity, pooled over 64 independent start states (threshold 0.9).} This is NOT a mode-collapse test. Every episode in a batch starts from a different random 9-mer, and independent random 9-mers are already 8.55 Hamming apart, so most of what is plotted here is the spread of the START STATES. At entropy 0 the converged policy maps each start state to essentially one endpoint and still scores 5.0-6.6 on this axis. For the policy's own spread, see fig8\_fixed\_start\_diversity.}
   \label{fig:figS7_pooled_diversity_t0.9}
 \end{figure}
 
 \begin{figure}[t]
   \centering
   \includegraphics[width=\linewidth]{{figures/figS8_anchor_motif_t0.9}.pdf}
-  \caption{\textbf{Recovered motif vs known HLA-A*02:01 anchors  (n=5113 peptides).} Nothing in the reward told the policy that P2 and P9 were special; it inferred that from the oracle alone. But the oracle is MHCflurry, so this shows the policy recovered the motif MHCflurry encodes -- which is consistent with the published biology, and is NOT a binding measurement. A second predictor has not been run.}
+  \caption{\textbf{Recovered motif vs known HLA-A*02:01 anchors  (n=5113 peptides).} Nothing in the reward told the policy that P2 and P9 were special; it inferred that from the oracle alone. But the oracle is MHCflurry, so this shows the policy recovered the motif MHCflurry encodes -- which is consistent with the published biology, and is NOT a binding measurement. The held-out predictor agrees (figS9).}
   \label{fig:figS8_anchor_motif_t0.9}
 \end{figure}

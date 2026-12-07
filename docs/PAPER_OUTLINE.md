@@ -4,7 +4,8 @@ A scaffold for understanding the project, deepened one layer at a time. **Level 
 shape only**: every section gets at most two one-line bullets, no prose. The point is
 for you to confirm you follow the skeleton before any detail is added to it.
 
-Companion figure: `results/figures/fig1_system_diagram.png`.
+Companion figures: `results/figures/fig1a_system_diagram.png` (one run) and
+`results/figures/fig1b_experiment_design.png` (all 54).
 
 ---
 
@@ -37,14 +38,16 @@ Companion figure: `results/figures/fig1_system_diagram.png`.
 
 ## 4. Results
 
-- The baseline cuts gradient variance ~100x and prevents late-training decay;
-  sample efficiency is unchanged.
+- The baseline cuts raw gradient variance ~38x and prevents late-training decay;
+  sample efficiency is unchanged. Scale-free, the ordering reverses (fig5).
 - 288 successes per 1000 calls vs 13.9 (random search) and 2.4 (greedy); P2 recovers
   L/M and P9 recovers V.
 
 ## 5. Discussion and limitations
 
-- Every number is one predictor's opinion; the held-out-oracle check is not yet run.
+- Every number is one predictor's opinion. NetMHCpan-4.1 agrees (figS9), which
+  excludes overfitting to MHCflurry but not shared bias: both are trained on
+  largely the same IEDB mass-spec data.
 - Three seeds, one allele, one peptide length.
 
 ## Figures
@@ -322,12 +325,19 @@ These came out of the add-on runs and need the same sign-off as decisions 1–7.
 > leaves the narrow range unjustified.
 > ☑ **supplemental** ☐ fold into main grid ☐ drop  — *signed off*
 
+> ⚠️ **Correction (2026-12-06), rationale only — the decision stands.** "interior
+> optimum at 0.05 under all three baselines" is wrong: β = 0.05 is best for the
+> moving-average and learned-value baselines, but with NO baseline β = 0 is best
+> (261.5 vs 207.6 batch successes/1000 calls). fig6's caption now says so. The
+> decision is unaffected — the extended range is still what makes the claim
+> measurable rather than asserted.
+
 > ### Decision 9 — how to report the diversity correction
 > **What we do:** state in Results that the earlier mode-collapse claim was wrong,
 > show the fixed-start measurement, and keep the superseded number visible.
 > **Alternative:** silently replace the old numbers with the new ones.
 > **If flipped:** the correction is the most interesting thing the add-on found —
-> at β ≤ 0.01 the policy returns *the same peptide 64 times out of 64* from a given
+> at β ≤ 0.01 the policy returns *nearly the same peptide every time* from a given
 > start, and the training log could not see it. Presenting the fixed-start numbers
 > without saying what they overturned loses the methodological point, which is that
 > a diversity metric pooled over different start states does not measure the policy.

@@ -112,7 +112,7 @@ def main() -> int:
                      textcoords="offset points", fontsize=plotstyle.fs(8.5),
                      color=plotstyle.TEXT_SECONDARY)
     axes[0].set_ylim(0, 5.7)
-    axes[0].legend(loc="upper left", bbox_to_anchor=(0.0, 0.93))
+    axes[0].legend(loc="upper left", bbox_to_anchor=(0.0, 0.86))
     axes[2].set_ylim(0, 1.06)
 
     plotstyle.note(
@@ -121,8 +121,9 @@ def main() -> int:
         "interval. The tinted region is the range the published grid swept; "
         "$\\beta$ = 0.1 and 0.3 are new.\n"
         "The published range happened to bracket the optimum: $\\beta = 0.05$ is "
-        "the best cell for successes/1000 calls under all three baselines. Beyond "
-        "it the entropy term starts to dominate the return term.\n"
+        "the best cell for successes/1000 calls under BOTH baselines -- with no "
+        "baseline, $\\beta = 0$ is best. Beyond\n$\\beta = 0.05$ the entropy "
+        "term starts to dominate the return term.\n"
         "All three panels come from the training logs of one experiment "
         "(results/entropy_sweep/). Diversity is a separate experiment -- see fig8.",
     )

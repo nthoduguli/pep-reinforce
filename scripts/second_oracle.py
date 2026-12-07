@@ -318,6 +318,14 @@ def cmd_compare(args) -> int:
     return 0
 
 
+DISPLAY_NAMES = {
+    "netmhcpan-4.1": "NetMHCpan-4.1",
+    "netmhcpan-4.0": "NetMHCpan-4.0",
+    "netmhciipan-4.3": "NetMHCIIpan-4.3",
+    "mhcflurry": "MHCflurry",
+}
+
+
 def make_figure(matched, label, column, lower_is_better, strong_cut,
                 style: str = "slide",
                 paper_width: float = plotstyle.PAPER_WIDTH_IN) -> None:
@@ -325,6 +333,10 @@ def make_figure(matched, label, column, lower_is_better, strong_cut,
 
     apply_style(style, paper_width)
     import matplotlib.pyplot as plt
+
+    # `label` doubles as the filename stem, so it arrives lower-case. Prose gets the
+    # predictor's published capitalisation; the stem below keeps `label` untouched.
+    display = DISPLAY_NAMES.get(label.lower(), label)
 
     groups = ["random_control", "greedy", "worst_policy", "best_policy"]
     groups = [g for g in groups if any(g in r["groups"].split("|") for r in matched)]
@@ -345,7 +357,7 @@ def make_figure(matched, label, column, lower_is_better, strong_cut,
         ax.scatter(x, y, s=14, color=colour, alpha=0.45, linewidths=0)
         ax.axvline(strong_cut, color=TEXT_SECONDARY, ls="--", lw=1.2)
         plotstyle.panel_title(ax, f"{group}  (n={len(subset)})", fontsize=11)
-        ax.set_xlabel(f"{label}\n{column}")
+        ax.set_xlabel(f"{display}\n{column}")
         if lower_is_better:
             ax.set_xscale("log")
     axes[0].set_ylabel("MHCflurry presentation score")
@@ -359,17 +371,17 @@ def make_figure(matched, label, column, lower_is_better, strong_cut,
     )
     plotstyle.figure_title(
         fig,
-        f"Held-out oracle: does {label} agree with MHCflurry?",
+        f"Held-out oracle: does {display} agree with MHCflurry?",
         x=0.06,
     )
     plotstyle.note(
         fig, 0.06, -0.02,
-        f"Each point is one peptide, scored by both predictors. {label} was never "
+        f"Each point is one peptide, scored by both predictors. {display} was never "
         f"in the training loop, so agreement here is evidence the policy learned "
         f"something\nbeyond MHCflurry's quirks -- but the two predictors share much "
         f"of their training data, so this rules out parochial overfitting, not "
         f"shared bias in the field.\nIt is a predictor-vs-predictor check and NOT "
-        f"a binding measurement. Dashed line: {label}'s own strong-binder "
+        f"a binding measurement. Dashed line: {display}'s own strong-binder "
         f"cut-off at {column} < {strong_cut:g}.",
     )
     fig.tight_layout(rect=plotstyle.rect((0, 0, 1, 0.92)))

@@ -134,9 +134,10 @@ def main() -> int:
 
     plotstyle.note(
         fig, 0.012, -0.055,
-        "At $\\beta \\leq 0.01$ the within-start bars are essentially ZERO: 64 "
-        "episodes from one start state return the same peptide 64 times. The "
-        "policy has learned a deterministic\nmap from start state to endpoint. "
+        "At $\\beta \\leq 0.01$ the within-start bars nearly vanish: 64 episodes "
+        "from one start state collapse onto a handful of distinct peptides (a "
+        "unique fraction of\n0.03-0.10). The policy has learned an almost "
+        "deterministic map from start state to endpoint. "
         "All of the apparent diversity in the orange bars is inherited from the "
         "start states, which are 8.55 Hamming apart before the policy acts.\n"
         "Only at $\\beta \\geq 0.05$ does the policy itself become stochastic. "
@@ -146,7 +147,7 @@ def main() -> int:
     plotstyle.figure_title(
         fig,
         "Supplemental experiment 2: diversity from a FIXED start state -- below "
-        "$\\beta = 0.05$ the policy returns one peptide per start",
+        "$\\beta = 0.05$ the policy nearly collapses to one peptide per start",
         x=0.012, fontsize=14,
     )
     fig.tight_layout(rect=plotstyle.rect((0, 0, 1, 0.92)))

@@ -5,6 +5,6 @@
 \begin{figure}[t]
   \centering
   \includegraphics[width=\linewidth]{{figures/fig8_fixed_start_diversity}.pdf}
-  \caption{\textbf{Supplemental experiment 2: diversity from a FIXED start state -- below $\beta = 0.05$ the policy returns one peptide per start.} At $\beta \leq 0.01$ the within-start bars are essentially ZERO: 64 episodes from one start state return the same peptide 64 times. The policy has learned a deterministic map from start state to endpoint. All of the apparent diversity in the orange bars is inherited from the start states, which are 8.55 Hamming apart before the policy acts. Only at $\beta \geq 0.05$ does the policy itself become stochastic. Error bars are min-max over 3 seeds. Measured from saved weights, so no training budget was spent on it.}
+  \caption{\textbf{Supplemental experiment 2: diversity from a FIXED start state -- below $\beta = 0.05$ the policy nearly collapses to one peptide per start.} At $\beta \leq 0.01$ the within-start bars nearly vanish: 64 episodes from one start state collapse onto a handful of distinct peptides (a unique fraction of 0.03-0.10). The policy has learned an almost deterministic map from start state to endpoint. All of the apparent diversity in the orange bars is inherited from the start states, which are 8.55 Hamming apart before the policy acts. Only at $\beta \geq 0.05$ does the policy itself become stochastic. Error bars are min-max over 3 seeds. Measured from saved weights, so no training budget was spent on it.}
   \label{fig:fig8_fixed_start_diversity}
 \end{figure}

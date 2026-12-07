@@ -39,7 +39,7 @@ The library. Everything here is imported by tests and has no side effects on imp
 | `make_entropy_figure.py` | fig6 | by hand |
 | `make_diversity_figure.py` | fig8 | by hand |
 | `make_trace.py` | `figures/walkthrough/` (2 figures, unnumbered), `docs/LEVEL3_TRACE.md` | by hand, needs a checkpoint |
-| `make_schematic.py` | fig1 system diagram | by hand |
+| `make_schematic.py` | fig1a system diagram | by hand |
 
 ### Historical — ran once, kept for provenance, not part of the pipeline
 
@@ -108,10 +108,11 @@ disk.** Re-running is a provenance ritual here, not a correctness step.
 
 ## 6. Known gaps
 
-1. **NetMHCpan cross-check not run.** The generalisation question in the project's
-   title is open. Peptides are already exported and waiting.
+1. ~~**NetMHCpan cross-check not run**~~ — **done**: 784 peptides scored by
+   NetMHCpan-4.1, rho = +0.896 pooled (figS9, RESULTS.md finding 5). It excludes
+   overfitting to MHCflurry, not shared training-corpus bias.
 2. **`DESIGN.md` repo copy is stale** against the Claude Doc (§7 decision log).
-3. **No paper-style figure output.** All 19 figures are slide-style PNGs; an
-   Overleaf write-up wants vector PDFs.
+3. ~~**No paper-style figure output**~~ — **done**: `--style paper` on every figure
+   script emits vector PDFs plus LaTeX captions to `results/figures/paper/`.
 4. ~~`results/baselines.csv` is orphaned~~ — **deleted**, along with
    `scripts/run_baselines.py`.

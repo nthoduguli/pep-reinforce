@@ -51,7 +51,8 @@ is tracked — §6 says why none of it is gitignored.
 | `run_grid.py` + `submit_grid.sbatch` | CORE | `results/runs/` — the 54-cell grid |
 | `run_references.py` + `submit_references.sbatch` | CORE | `results/references/` — 9 reference runs |
 | `make_figures.py` | CORE | fig2–5, 7, 9 and figS1–S8 + `summary_table.csv`. `--style paper` → PDFs + `captions.tex` |
-| `make_schematic.py` | CORE | fig1 system diagram |
+| `make_schematic.py` | CORE | fig1a system diagram |
+| `make_design_figure.py` | CORE | fig1b experiment-design schematic; counts read from `results/` |
 
 ### Supplemental experiment 1 — entropy dose-response
 
@@ -105,7 +106,7 @@ entire run with **0 tests executed**.
 | `results/entropy_sweep/runs/` | SCIENCE | 45 logs + 45 peptide dumps |
 | `results/entropy_sweep/checkpoints/` | SCIENCE | 45 × `.pt`, **gitignored** |
 | `results/diversity_check/` | SCIENCE | 45 fixed-start CSVs |
-| `results/figures/` | CORE/SCIENCE | 17 PNGs: fig1–fig9 (main) + figS1–figS8 (supplementary) |
+| `results/figures/` | CORE/SCIENCE | 19 PNGs: fig1a, fig1b, fig2–fig9 (main) + figS1–figS9 (supplementary) |
 | `results/figures/paper/` | CORE/SCIENCE | the same figures as vector PDFs + `captions.tex`, from `--style paper` |
 | `results/figures/walkthrough/` | LEARN | 2 walkthrough figures, outside the numbered set |
 | `results/pilot_lr.csv` | PROV | cited in caveats |

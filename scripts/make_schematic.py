@@ -186,7 +186,7 @@ def main() -> int:
     figs = ROOT / "results" / "figures"
     out_dir = figs / "paper" if plotstyle.is_paper() else figs
     out_dir.mkdir(parents=True, exist_ok=True)
-    out = out_dir / ("fig1_system_diagram" + plotstyle.ext())
+    out = out_dir / ("fig1a_system_diagram" + plotstyle.ext())
     fig.savefig(out, bbox_inches="tight")
     print(f"wrote {out.relative_to(ROOT)}")
     return 0

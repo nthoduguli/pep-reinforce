@@ -65,7 +65,7 @@ FIGURE_NAMES = {
     ("learning_curves", 0.75, None): "fig3_learning_curves",
     ("calls_to", 0.75, 0.75): "fig4_calls_to_75pct",
     ("grad_variance", 0.75, None): "fig5_grad_variance",
-    # fig1 system diagram -> make_schematic.py
+    # fig1a system diagram -> make_schematic.py
     # fig6 entropy dose-response -> make_entropy_figure.py
     ("pooled_diversity", 0.75, None): "fig7_pooled_diversity",
     # fig8 fixed-start diversity -> make_diversity_figure.py
@@ -310,7 +310,7 @@ def finish(fig, name: str) -> None:
 
     # Paper renders go to their own folder: the stems are the same, so writing
     # both targets side by side would leave a .png and a .pdf of the same name
-    # with different text in them, and `\includegraphics{fig1}` picks whichever
+    # with different text in them, and `\includegraphics{fig3}` picks whichever
     # the graphics driver prefers. A separate folder is also the thing to upload.
     out_dir = FIGS / "paper" if plotstyle.is_paper() else FIGS
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -360,15 +360,35 @@ def fig_learning_curves(threshold: float, coef: float) -> None:
         ax, f"Learning is not the hard part (entropy {coef:g}, threshold {threshold:g})"
     )
     ax.set_ylim(0, 1.0)
-    ax.legend(loc="upper left", ncol=1)
+    ax.legend(loc="lower right", ncol=1, bbox_to_anchor=(1.0, 0.09))
     ax.margins(x=0.16)
     place_direct_labels(ax, labels)
+    # The companion sample-efficiency figure is numbered differently per threshold
+    # (fig4 at 0.75, figS5 at 0.9), and it is only FLAT at 0.75. Both are read off
+    # the data rather than written down, so this line cannot go stale.
+    companion = figure_name("calls_to", threshold, 0.75).split("_")[0]
+    cell_calls = []
+    for b in plotstyle.BASELINE_ORDER:
+        for c in ENTROPY_ORDER:
+            vals = [calls_to_success(r, 0.75) for r in runs_for(b, c, threshold)]
+            vals = [v for v in vals if np.isfinite(v)]
+            if vals:
+                cell_calls.append(float(np.mean(vals)))
+    if cell_calls and min(cell_calls) > 0:
+        spread = max(cell_calls) / min(cell_calls)
+        verdict = (
+            f"which is flat ({spread:.1f}x between the fastest and slowest cell)"
+            if spread < 1.4
+            else f"where the spread is wider ({spread:.1f}x across cells)"
+        )
+    else:
+        verdict = "for the per-cell numbers"
     plotstyle.note(
         ax, 0.0, -0.155,
         "All three modes reach a high score at a similar cost. What separates them "
         "is what happens AFTER: with no baseline the curve peaks and then decays, "
         "while both baselines hold.\nThe baseline buys stability, not speed -- "
-        "see fig4 for the sample-efficiency comparison, which is flat.",
+        f"see {companion} for the sample-efficiency comparison, {verdict}.",
     )
     finish(fig, figure_name("learning_curves", threshold))
 
@@ -512,6 +532,28 @@ def fig_calls_to_success(threshold: float, target: float) -> None:
     finish(fig, figure_name("calls_to", threshold, target))
 
 
+def _endpoint_mean(baseline: str, coef: float, threshold: float, field: str):
+    """Across-seed mean of `field` at the end of the run, smoothed as plotted.
+
+    Mirrors `seed_band`'s interpolate-then-smooth path exactly, so a number quoted
+    in a caption is the number a reader sees at the end of the labelled curve.
+    """
+    series = []
+    for r in runs_for(baseline, coef, threshold):
+        if field.startswith("grad"):
+            # grad_var is sampled every few updates; the rest of the column is nan.
+            keep = np.isfinite(r["grad_var"]) & (r["grad_var"] > 0) & (r["grad_norm"] > 0)
+        else:
+            keep = np.isfinite(r[field])
+        if keep.sum() > 1:
+            series.append((r["oracle_calls"][keep], r[field][keep]))
+    if not series:
+        return None
+    grid = np.linspace(0, min(float(c[-1]) for c, _ in series), 400)
+    curves = np.array([rolling_mean(np.interp(grid, c, v), 0.08) for c, v in series])
+    return float(curves.mean(axis=0)[-1])
+
+
 def fig_grad_variance(threshold: float, coef: float) -> None:
     """Raw and scale-free gradient noise, side by side.
 
@@ -575,17 +617,31 @@ def fig_grad_variance(threshold: float, coef: float) -> None:
         ax.margins(x=0.22)
         place_direct_labels(ax, labels)
     axes[0].legend(loc="lower left")
-    plotstyle.note(
-        fig,
-        0.045,
-        -0.015,
-        "Read both panels or neither. Left: no baseline looks ~100x noisier. Right: "
-        "divide by the mean per-episode gradient norm squared and the ordering "
-        "REVERSES.\nWith no baseline the advantage is never centred, so its "
-        "gradients are 11.7x longer, and 11.7\u00b2 \u2248 136 accounts for the "
-        "whole raw gap. The baseline shrinks gradients; it does not reduce "
-        "relative noise.",
-    )
+    # Both ratios are measured at the curve endpoints the figure labels, not
+    # hard-coded: they differ by nearly 10x between the two thresholds, and a stale
+    # constant printed on a figure is exactly what survives into a write-up.
+    raw_end = {b: _endpoint_mean(b, coef, threshold, "grad_var") for b in BASELINE_ORDER}
+    norm_end = {b: _endpoint_mean(b, coef, threshold, "grad_norm") for b in BASELINE_ORDER}
+    others = [b for b in BASELINE_ORDER if b != "none"]
+    have = raw_end.get("none") and all(raw_end.get(b) and norm_end.get(b) for b in others)
+    if have and norm_end.get("none"):
+        raw_gap = float(np.mean([raw_end["none"] / raw_end[b] for b in others]))
+        norm_gap = float(np.mean([norm_end["none"] / norm_end[b] for b in others]))
+        grad_note = (
+            f"Read both panels or neither. Left: no baseline looks ~{raw_gap:.0f}x "
+            "noisier. Right: divide by the mean per-episode gradient norm squared "
+            "and the ordering REVERSES.\nWith no baseline the advantage is never "
+            f"centred, so its gradients are {norm_gap:.1f}x longer, and "
+            f"{norm_gap:.1f}\u00b2 \u2248 {norm_gap ** 2:.0f} is more than enough to "
+            "account for the raw gap. The baseline shrinks gradients; it does not "
+            "reduce relative noise."
+        )
+    else:
+        grad_note = (
+            "Read both panels or neither. Left is scale-dependent; right divides by "
+            "the mean per-episode gradient norm squared and the ordering REVERSES."
+        )
+    plotstyle.note(fig, 0.045, -0.015, grad_note)
     plotstyle.figure_title(
         fig,
         f"Is it noisier, or just bigger? (entropy {coef:g}, threshold {threshold:g})",
@@ -641,6 +697,15 @@ def fig_diversity(threshold: float) -> None:
         f"Batch diversity, pooled over 64 independent start states "
         f"(threshold {threshold:g})",
     )
+    # The entropy-0 endpoint differs by baseline and by threshold, so the range is
+    # measured rather than written down.
+    zero_ends = [
+        v for v in (
+            _endpoint_mean(b, 0.0, threshold, "mean_pairwise_hamming")
+            for b in BASELINE_ORDER
+        ) if v is not None
+    ]
+    zero_lo, zero_hi = (min(zero_ends), max(zero_ends)) if zero_ends else (0.0, 0.0)
     plotstyle.note(
         fig,
         0.045,
@@ -648,8 +713,9 @@ def fig_diversity(threshold: float) -> None:
         "This is NOT a mode-collapse test. Every episode in a batch starts from a "
         "different random 9-mer, and independent random 9-mers are already 8.55 "
         "Hamming apart,\nso most of what is plotted here is the spread of the START "
-        "STATES. At entropy 0 the converged policy returns ONE peptide per start "
-        "state and still scores ~5.5 on this axis.\nFor the policy\u2019s own "
+        "STATES. At entropy 0 the converged policy maps each start state to "
+        f"essentially one endpoint and still scores {zero_lo:.1f}-{zero_hi:.1f} on "
+        "this axis.\nFor the policy\u2019s own "
         "spread, see fig8_fixed_start_diversity.",
     )
     fig.tight_layout(rect=plotstyle.rect((0, 0.06, 1, 0.93)))
@@ -720,7 +786,7 @@ def fig_anchor_motif(threshold: float, coef: float) -> None:
         "inferred that from the oracle alone. But the oracle is MHCflurry, so this "
         "shows the policy\nrecovered the motif MHCflurry encodes -- which is "
         "consistent with the published biology, and is NOT a binding measurement. "
-        "A second predictor has not been run.",
+        "The held-out predictor agrees (figS9).",
     )
     fig.tight_layout(rect=plotstyle.rect((0, 0.05, 1, 0.93)))
     finish(fig, figure_name("anchor_motif", threshold))

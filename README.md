@@ -55,6 +55,7 @@ python -m pytest tests/ -q             # 55 tests, ~30 s
 sbatch scripts/submit_grid.sbatch        # 54 cells -> results/runs/
 sbatch scripts/submit_references.sbatch  # 9 reference runs
 python scripts/make_figures.py           # fig2-5,7,9 + figS1-S8 + summary_table.csv
+python scripts/make_design_figure.py     # fig1b (design schematic; reads results/ for its counts)
 
 # Supplemental experiment 1: entropy dose-response (45 cells, also saves weights)
 sbatch scripts/submit_entropy_sweep.sbatch
