@@ -19,7 +19,8 @@ the batch mean, which *is* a baseline, and would make `none` behave like
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from collections import deque
+from dataclasses import asdict, dataclass, field
 
 import numpy as np
 import torch
@@ -48,6 +49,11 @@ class TrainConfig:
     early_stop_threshold: float | None = 0.75
     embed_dim: int = 32
     hidden: int = 128
+    # How many trailing batches of peptides to keep in memory. The CSV logs
+    # aggregates only, but the anchor-motif check needs the peptides the
+    # converged policy actually emits, and re-running the grid to get them
+    # would cost more than holding 10 batches (640 peptides).
+    keep_batches: int = 10
 
     def __post_init__(self) -> None:
         if self.baseline not in BASELINE_MODES:
@@ -121,6 +127,10 @@ class Trainer:
         self.n_episodes_done = 0
         self.cum_successes = 0.0
         self.calls_this_update = 0
+        # (oracle_calls, peptides, returns) for the most recent batches.
+        self.recent_batches: deque[tuple[int, list[str], np.ndarray]] = deque(
+            maxlen=config.keep_batches
+        )
 
     # -- rollout -------------------------------------------------------------
 
@@ -279,6 +289,9 @@ class Trainer:
     ) -> dict:
         stats = summarize(batch.peptides, batch.returns, self.cfg.success_threshold)
         lengths = batch.episode_lengths
+        self.recent_batches.append(
+            (self.oracle.n_calls, list(batch.peptides), batch.returns.copy())
+        )
         batch_successes = stats["success_rate"] * len(batch.peptides)
         self.cum_successes += batch_successes
         return {
@@ -307,6 +320,25 @@ class Trainer:
             "unique_fraction": stats["unique_fraction"],
             "mean_pairwise_hamming": stats["mean_pairwise_hamming"],
         }
+
+    # -- persistence ---------------------------------------------------------
+
+    def save_checkpoint(self, path) -> None:
+        """Write the trained weights, so the policy can be probed after training.
+
+        Without this there is no way to ask a converged policy a new question -- the
+        only record of a run was its aggregate CSV, and answering "what does this
+        policy do from a FIXED start state?" meant retraining from scratch.
+        The config travels with the weights so a checkpoint is self-describing.
+        """
+        payload = {
+            "policy": self.policy.state_dict(),
+            "config": asdict(self.cfg),
+            "oracle_calls": self.oracle.n_calls,
+        }
+        if self.value_net is not None:
+            payload["value_net"] = self.value_net.state_dict()
+        torch.save(payload, path)
 
     # -- the run -------------------------------------------------------------
 

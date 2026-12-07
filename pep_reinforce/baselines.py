@@ -14,7 +14,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from . import N_AA
-from .env import MutationEnv
+from .env import MutationEnv, PEPTIDE_LENGTH, to_string
 from .metrics import summarize
 
 
@@ -82,4 +82,101 @@ def random_start(
         peptides=peptides,
         scores=scores,
         oracle_calls=env.oracle.n_calls - calls_before,
+    )
+
+
+def random_search(
+    env: MutationEnv, n_calls: int, rng: np.random.Generator, chunk: int = 256
+) -> BaselineResult:
+    """Sample random 9-mers until the budget is spent and keep the best.
+
+    This is the reference method SPEC.md does not list, and it is the one that
+    actually threatens the result: if REINFORCE cannot beat best-of-N sampling at
+    an equal number of oracle calls, the RL machinery is not earning its place.
+
+    Note this is the same *distribution* as `random_start`; what differs is the
+    framing. Here the budget is the input and the success count is the output, so
+    it drops straight into a comparison against a training run.
+    """
+    peptides: list[str] = []
+    scores: list[float] = []
+    calls_before = env.oracle.n_calls
+    while env.oracle.n_calls - calls_before < n_calls:
+        take = min(chunk, n_calls - (env.oracle.n_calls - calls_before))
+        rollout = env.reset(take, rng)
+        batch = rollout.peptides()
+        peptides.extend(batch)
+        scores.extend(env.oracle.score(batch))
+    return BaselineResult(
+        peptides=peptides,
+        scores=np.asarray(scores, dtype=np.float64),
+        oracle_calls=env.oracle.n_calls - calls_before,
+    )
+
+
+def _neighbours(seq: np.ndarray) -> tuple[list[str], np.ndarray, np.ndarray]:
+    """All 9 x 19 = 171 single substitutions of one peptide."""
+    peptides, positions, amino_acids = [], [], []
+    for pos in range(seq.shape[0]):
+        for aa in range(N_AA):
+            if aa == seq[pos]:
+                continue
+            mutated = seq.copy()
+            mutated[pos] = aa
+            peptides.append(to_string(mutated))
+            positions.append(pos)
+            amino_acids.append(aa)
+    return peptides, np.array(positions), np.array(amino_acids)
+
+
+NEIGHBOURHOOD_SIZE = PEPTIDE_LENGTH * (N_AA - 1)  # 171
+
+
+def greedy_hill_climb(
+    env: MutationEnv, n_calls: int, rng: np.random.Generator
+) -> BaselineResult:
+    """Steepest-ascent hill-climbing with random restarts, at a fixed budget.
+
+    Each step scores every one of the 171 neighbours and moves to the best, so a
+    step costs 171 calls *whatever happens* -- the neighbours have to be scored to
+    be compared. That is why greedy is compared as a distribution over many random
+    restarts rather than as a single peptide: at an equal budget REINFORCE
+    produces hundreds of peptides for each one greedy produces, and comparing
+    their success rates directly would be a category error.
+
+    Restarts continue until the budget cannot afford another full step.
+    """
+    calls_before = env.oracle.n_calls
+    peptides: list[str] = []
+    scores: list[float] = []
+
+    def spent() -> int:
+        return env.oracle.n_calls - calls_before
+
+    while n_calls - spent() >= NEIGHBOURHOOD_SIZE:
+        seq = env.reset(1, rng).seqs[0]
+        best_score = -np.inf
+        for _ in range(env.n_steps):
+            if n_calls - spent() < NEIGHBOURHOOD_SIZE:
+                break
+            candidates, positions, amino_acids = _neighbours(seq)
+            values = env.oracle.score(candidates)
+            best = int(np.argmax(values))
+            best_score = float(values[best])
+            seq = seq.copy()
+            seq[positions[best]] = amino_acids[best]
+            # Same stopping rule as the learned policy, so the comparison is fair.
+            if (
+                env.early_stop_threshold is not None
+                and best_score > env.early_stop_threshold
+            ):
+                break
+        if np.isfinite(best_score):
+            peptides.append(to_string(seq))
+            scores.append(best_score)
+
+    return BaselineResult(
+        peptides=peptides,
+        scores=np.asarray(scores, dtype=np.float64),
+        oracle_calls=spent(),
     )

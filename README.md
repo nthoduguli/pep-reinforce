@@ -6,16 +6,25 @@ Course project for MIT 6.7920. See [SPEC.md](SPEC.md) for the full build spec.
 **Question:** how much do the REINFORCE baseline and the entropy bonus matter here, and does the
 learned policy generalize to a predictor it never trained against?
 
+Every comparison is made at an **equal oracle-call budget**, never at an equal number of updates.
+Early stopping makes episode length policy-dependent, so equal updates are not equal cost.
+
 ## Status
 
 | Build step | State |
 | --- | --- |
 | 1. `setup.sh` + oracle smoke test | done |
 | 2. Mutation environment + random-mutation baseline | done |
-| 3. REINFORCE, `moving_avg` baseline | not started |
-| 4. Other baseline modes, entropy switch, logging | not started |
-| 5. Greedy baseline, full grid | not started |
-| 6. Figures, second-oracle check | not started |
+| 3. REINFORCE, `moving_avg` baseline | done |
+| 4. Other baseline modes, entropy switch, logging | done |
+| 5. Greedy + random-search baselines, full grid | done |
+| 6. Figures, anchor-motif check | done |
+| 7a. Supplemental experiment 1: entropy dose-response | done |
+| 7b. Supplemental experiment 2: same-start diversity | done |
+| 8. Level 3 walkthrough (trace figures + term mapping) | done |
+| 9. Second-oracle (NetMHCpan) check | not started — optional, by hand |
+
+55 tests pass (`python -m pytest tests/ -q`).
 
 ## Setup
 
@@ -37,9 +46,72 @@ oracle call scores at most a few dozen 9-mers and thread contention costs more t
 
 ```bash
 python -m pep_reinforce.smoke_test     # scores known epitopes, checks the oracle
-python -m pytest tests/ -q             # 24 tests, ~20 s
-python scripts/run_baselines.py        # reference methods -> results/baselines.csv
+python -m pytest tests/ -q             # 55 tests, ~30 s
 ```
+
+## Reproducing the results
+
+```bash
+sbatch scripts/submit_grid.sbatch        # 54 cells -> results/runs/
+sbatch scripts/submit_references.sbatch  # 9 reference runs
+python scripts/make_figures.py           # fig2-5,7,9 + figS1-S8 + summary_table.csv
+
+# Supplemental experiment 1: entropy dose-response (45 cells, also saves weights)
+sbatch scripts/submit_entropy_sweep.sbatch
+python scripts/make_entropy_figure.py    # fig6
+
+# Supplemental experiment 2: same-start diversity (reads experiment 1's weights)
+python scripts/run_diversity_check.py    # ~6 min serial, no Slurm needed
+python scripts/make_diversity_figure.py  # fig8
+
+# Walkthrough figures (needs a checkpoint from experiment 1)
+python scripts/make_trace.py             # walkthrough figures + docs/LEVEL3_TRACE.md
+```
+
+### Figures for a write-up rather than a deck
+
+Every figure script takes `--style paper`, which re-renders the same figure as a
+vector PDF in a serif face at a 5.5 in single column (`--paper-width` changes
+that), into `results/figures/paper/`:
+
+```bash
+python scripts/make_figures.py --style paper
+python scripts/make_entropy_figure.py --style paper
+python scripts/make_diversity_figure.py --style paper
+python scripts/make_schematic.py --style paper   # see the note it prints
+```
+
+Paper figures carry no title and no explanatory note. That text is a caption's
+job in a write-up, and a figure that prints it inside the image as well says the
+same thing twice, at a size the typesetter cannot control and in pixels the reader
+cannot select or search. Nothing is lost in the move: the scripts also write
+`captions.tex` next to the PDFs, holding every title and note as a ready-to-paste
+`figure` environment, so the claim a slide makes and the claim the paper makes
+come from the same string in the same source file.
+
+Only the panel titles and the data annotations (reference lines, direct series
+labels, bar values) are drawn in both styles, because those name the data and no
+caption can stand in for them.
+
+Each array task is ~7 minutes on one CPU and they all run in parallel.
+The two supplemental experiments are deliberately separate scripts: experiment 1
+trains and saves weights, experiment 2 only measures, so the second can be re-run
+with different settings without spending another oracle call on training.
+
+## Reading order
+
+| document | what it is |
+| --- | --- |
+| [RESULTS.md](RESULTS.md) | the numbers, and the four findings |
+| [DESIGN.md](DESIGN.md) | why the design is what it is |
+| [MANIFEST.md](MANIFEST.md) | every file, tagged by what breaks without it |
+| [docs/TERM_SHEET.md](docs/TERM_SHEET.md) | every RL term, defined against this code |
+| [docs/PAPER_OUTLINE.md](docs/PAPER_OUTLINE.md) | the write-up skeleton + the 9 sign-off decisions |
+| [docs/LEVEL3_TRACE.md](docs/LEVEL3_TRACE.md) | one episode, every intermediate number |
+| [docs/INVENTORY.md](docs/INVENTORY.md) | narrative tour of the codebase |
+
+`docs/` holds material written to explain the project. Nothing in `results/`
+depends on it — see [MANIFEST.md](MANIFEST.md) §6.
 
 ## The MDP
 
@@ -128,7 +200,7 @@ Two consequences when reading any result:
 ## Where we start from: the feedback-free references
 
 2000 episodes x 3 seeds, uniformly random start states, MHCflurry presentation score
-(`results/baselines.csv`). The last column is the budget-honest one:
+ The last column is the budget-honest one:
 
 | Method | T | Early stop | Mean score | Success rate | Calls/ep | **Successes / 1k calls** |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -173,7 +245,6 @@ pep_reinforce/
   baselines.py           random_start, random_mutation
   metrics.py             success rate, diversity, summary
   smoke_test.py          build step 1 check
-scripts/run_baselines.py build step 2 check -> results/baselines.csv
 tests/                   24 tests; the MHCflurry ones skip without models
 results/                 small CSVs, committed so figures can be rebuilt
 ```

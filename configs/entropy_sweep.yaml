@@ -1,0 +1,22 @@
+# EXPERIMENT 1 of 2 (supplemental): entropy-coefficient dose-response.
+#
+# Question: does beta do anything, or was the published range just too narrow to
+# see it? The main grid swept beta in {0, 0.01, 0.05} and reported a "small
+# effect" -- which is a statement about the range, not about beta. Extending to
+# 0.1 and 0.3 tests the prediction that at large beta the entropy term dominates
+# the return term and the policy visibly fails to converge.
+#
+# beta is the OUTERMOST loop, so tasks 0-8 retrain the published beta=0 cells.
+# Those are expected to reproduce results/runs/ byte-for-byte, which doubles as a
+# determinism check on the whole pipeline.
+#
+# This experiment also saves policy weights. That is what makes EXPERIMENT 2
+# (scripts/run_diversity_check.py) possible without retraining anything.
+#
+# 5 beta x 3 baselines x 3 seeds = 45 tasks, threshold 0.75 only. ~7 min each.
+entropy_coef: [0.0, 0.01, 0.05, 0.1, 0.3]
+baseline: [none, moving_avg, value]
+seeds: [0, 1, 2]
+thresholds: [0.75]
+budget: 256000
+lr: 3.0e-3
