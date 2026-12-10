@@ -417,7 +417,7 @@ def fig_budget_honest(threshold: float, coef: float) -> None:
             labels.append((grid[-1], mean[-1], BASELINE_LABELS[baseline], BASELINE_COLOURS[baseline]))
 
     # Reference methods are annotations, not series: grey, dashed, directly named.
-    for method, pretty in (("random_search", "best-of-N random search"), ("greedy", "greedy hill-climb")):
+    for method, pretty in (("random_search", "random search"), ("greedy", "greedy hill-climb")):
         value = reference_value(refs, method, threshold, "successes_per_1k_calls")
         if value is None:
             continue
