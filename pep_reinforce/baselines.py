@@ -90,8 +90,7 @@ def random_search(
 ) -> BaselineResult:
     """Sample random 9-mers until the budget is spent and keep the best.
 
-    This is the reference method SPEC.md does not list, and it is the one that
-    actually threatens the result: if REINFORCE cannot beat best-of-N sampling at
+    This is the reference method that actually threatens the result: if REINFORCE cannot beat best-of-N sampling at
     an equal number of oracle calls, the RL machinery is not earning its place.
 
     Note this is the same *distribution* as `random_start`; what differs is the

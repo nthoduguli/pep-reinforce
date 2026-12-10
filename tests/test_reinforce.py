@@ -140,7 +140,7 @@ def all_action_rewards(oracle, seqs):
 
 
 def test_baseline_leaves_the_expected_gradient_unchanged():
-    """SPEC.md's test: `none` and `moving_avg` agree in expectation.
+    """`none` and `moving_avg` agree in expectation.
 
     This is the identity the whole baseline ablation rests on --
     E[grad log pi] = 0, so subtracting any constant b changes the variance of

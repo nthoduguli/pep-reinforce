@@ -19,7 +19,7 @@ The two were one script once; they were split because a reader could not tell
 which numbers came from which question.
 
 Output goes to results/entropy_sweep/, never results/runs/, so the 54 published
-cells behind RESULTS.md are untouched.
+cells of the main grid are untouched.
 """
 
 from __future__ import annotations

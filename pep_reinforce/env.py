@@ -15,9 +15,10 @@ a given step go to the oracle in one MHCflurry call.
 
 On early stopping
 -----------------
-SPEC.md asks for "terminate early if the score exceeds 0.75" *and* "only score the
-peptide at termination, so an early stop costs one oracle call". Those cannot both
-hold: deciding whether to stop at step t requires scoring the peptide at step t.
+A natural-sounding pair of requirements -- "terminate early once the score exceeds
+0.75" *and* "only score the peptide at termination, so an early stop costs one
+oracle call" -- cannot both hold: deciding whether to stop at step t requires
+scoring the peptide at step t.
 So `early_stop_threshold` is an explicit option:
 
   float (default 0.75)  score after every mutation; stop the first time the score
@@ -113,7 +114,7 @@ class MutationEnv:
           early_stop_threshold: stop the first time the score passes this. See the
             module docstring for the cost. None = score once, at T.
           start_peptides: pool of start states to sample from (e.g. real proteome
-            9-mers). None = uniformly random 9-mers, as in SPEC.md.
+            9-mers). None = uniformly random 9-mers, the default start distribution.
         """
         if n_steps < 1:
             raise ValueError("n_steps must be >= 1")

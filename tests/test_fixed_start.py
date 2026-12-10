@@ -1,8 +1,8 @@
 """Tests for the same-start-state diversity probe.
 
-Unlike `trace.py`, this module is load-bearing science: it produced the measurement
-that corrected RESULTS.md finding 4 (at low entropy the policy returns the same
-peptide 64 times out of 64 from a fixed start). So the tests here check not only
+This module is load-bearing science: it produced the measurement showing that at
+low entropy the policy returns nearly the same peptide every time from a fixed
+start, which corrected an earlier reading of the pooled diversity numbers. So the tests here check not only
 that the start state is really held fixed, but that the metric can actually tell a
 varied policy from a deterministic one -- without that, the measurement could not
 support the claim it is used for.

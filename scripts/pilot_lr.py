@@ -2,11 +2,10 @@
 
     source env.sh && python scripts/pilot_lr.py
 
-SPEC.md: "Fix learning rate, batch size, T and network size after one short pilot
-on the training oracle only. Do not tune anything on the held-out oracle."
+Learning rate, batch size, T and network size are fixed by one short pilot on the
+TRAINING oracle only; nothing is ever tuned on the held-out oracle.
 
-Batch (64), T (5) and the network are fixed by the spec and by the timing
-measurements, so the only free knob is the learning rate. We pick on *sample
+Batch (64), T (5) and the network are fixed by the timing measurements, so the only free knob is the learning rate. We pick on *sample
 efficiency* -- calls to reach a 75% success rate -- rather than on final success
 rate, because the policy saturates well inside the budget and final numbers
 cannot separate the candidates.
@@ -14,8 +13,7 @@ cannot separate the candidates.
 Sample efficiency is the stated criterion, but it is NOT what fixed the rate:
 the two fastest cells reach threshold by collapsing policy entropy, which would
 confound the entropy ablation. configs/*.yaml pin 3e-3 -- the lowest rate that
-works -- and the script says so when its criterion disagrees. See
-docs/PAPER_OUTLINE.md, Decision 6.
+works -- and the script says so when its criterion disagrees.
 
 Writes results/pilot_lr.csv, overwriting it, so run it with every rate at once.
 """
@@ -127,8 +125,7 @@ def main() -> int:
                 f"NOTE: configs/*.yaml pin lr={CHOSEN_LR:g}, NOT the fastest cell. "
                 f"The faster rates get there by collapsing policy entropy"
                 f"{detail}, which would confound the entropy ablation. "
-                f"This is a judgment call, not the criterion above -- see "
-                f"docs/PAPER_OUTLINE.md, Decision 6."
+                f"This is a judgment call, not the criterion above."
             )
     else:
         print(f"\nno lr reached {args.target:.0%} within {args.budget} calls")

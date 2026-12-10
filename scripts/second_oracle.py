@@ -5,8 +5,8 @@ Two subcommands.
     python scripts/second_oracle.py export
     python scripts/second_oracle.py compare --scores <file> --label netmhcpan-4.1
 
-`export` writes a single peptide list for the NetMHCpan-4.1 web server. SPEC.md
-specifies that scoring step is done by hand by the user: NetMHCpan is licence-gated
+`export` writes a single peptide list for the NetMHCpan-4.1 web server. That
+scoring step is done by hand by the user: NetMHCpan is licence-gated
 and is not installed on this cluster, and scripting submissions to a public academic
 web service is not something this repo does. So the automation stops at the file,
 and picks up again at `compare`.
@@ -15,12 +15,12 @@ and picks up again at `compare`.
 or any CSV/TSV with a peptide column and a score column -- so the same code path
 serves the manual NetMHCpan route and any predictor that can be run locally.
 
-WHY THIS CHECK EXISTS. Everything in RESULTS.md is MHCflurry's opinion. A policy
+WHY THIS CHECK EXISTS. Every score in this repo is MHCflurry's opinion. A policy
 trained against one predictor can learn that predictor's quirks instead of the
 biology, and the reward would look identical either way. The only way to tell those
 apart is to score the same peptides with something that was not in the loop.
 
-WHAT IT CANNOT SETTLE. SPEC.md's own warning: MHCflurry and NetMHCpan are trained
+WHAT IT CANNOT SETTLE. MHCflurry and NetMHCpan are trained
 largely on overlapping mass-spec data. Agreement is therefore weak evidence -- it
 rules out the most parochial kind of overfitting, not shared bias in the field's
 training data. Disagreement would be the informative outcome.

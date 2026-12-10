@@ -1,31 +1,85 @@
 # pep-reinforce
 
-REINFORCE on a peptide mutation MDP for HLA-A\*02:01 9-mers, with MHCflurry 2.x as the reward oracle.
-Course project for MIT 6.7920. The write-up is
-[docs/pep-reinforce-paper.pdf](docs/pep-reinforce-paper.pdf).
+REINFORCE on a peptide mutation MDP for HLA-A\*02:01 9-mers, with MHCflurry 2.x as the reward
+oracle. Course project for MIT 6.7920.
 
-**Question:** how much do the REINFORCE baseline and the entropy bonus matter here, and does the
-learned policy generalize to a predictor it never trained against?
+**Report: [docs/pep-reinforce-paper.pdf](docs/pep-reinforce-paper.pdf)**
 
-Every comparison is made at an **equal oracle-call budget**, never at an equal number of updates.
+Two questions, both answered at a fixed budget of **256,000 oracle calls per run**:
+
+1. Does RL beat simple search when scoring a candidate is cheap enough that random search and
+   greedy hill-climbing remain viable?
+2. Do the two modifications almost always bolted onto REINFORCE — a learned baseline and an
+   entropy bonus — actually deliver what the theory promises, namely lower gradient variance and
+   a more diverse set of designs?
+
+Every comparison is made at an equal number of oracle calls, never at an equal number of updates.
 Early stopping makes episode length policy-dependent, so equal updates are not equal cost.
 
-## Status
+## Findings
 
-| Build step | State |
+**RL earns its place, by yield rather than by quality.** At an equal budget the best REINFORCE
+configuration returned **74,230 successful peptides — 21x more than random search and ~120x more
+than greedy hill-climbing**. Greedy is not inaccurate; it is expensive. It clears the threshold on
+96.5% of the peptides it produces but spends 408 oracle calls on each one, because all 171
+neighbours must be scored before a single mutation can be chosen. The nine REINFORCE cells differ
+from each other by at most 16%, a gap that is irrelevant beside the 21x separating all of them
+from random search.
+
+**The baseline buys stability, not speed, and not relative variance.** Raw gradient variance is
+roughly 100x smaller with a baseline than without, which looks like a textbook confirmation. It
+is an artifact of scale: the unbaselined advantage is never centred and the presentation score is
+non-negative, so its gradients are about 12x longer, and 12² more than covers the gap. Divide by
+the mean per-episode gradient length squared and **the ordering reverses** — the unbaselined
+estimator is the *least* dispersed per unit gradient length. What the baseline does buy is late
+training: without one, mean reward peaks near 0.90 and then decays to 0.74–0.77, while both
+baselines climb to 0.94–0.95 and hold. A scalar moving average captures everything the learned
+critic does, which follows from the reward being terminal-only and undiscounted — every step of an
+episode shares one return, so there is no reward-to-go structure for a state-dependent baseline to
+exploit.
+
+**Most of the apparent diversity is the random start state, not the entropy bonus.** Two
+independent uniform 9-mers are already 8.55 Hamming apart, so the batch diversity in a training log
+mostly measures where episodes began. Holding the start state fixed drops mean pairwise Hamming
+from 6.37 to 2.26 at β = 0.05, and from 4.69 to **0.10** at β = 0 — at which point the converged
+policy is close to a deterministic map from start state to endpoint. From a fixed start the
+entropy bonus is the *only* source of diversity, and the two modifications interact: at β = 0.1
+both baselines reach a fixed-start Hamming of about 3.6 while the unbaselined policy stalls at 2.2.
+The entropy bonus supplies the diversity; the baseline keeps the policy stable enough to express
+it. β = 0.05 is the useful setting, being the largest coefficient that costs no yield.
+
+**The policy found biology, not just the predictor.** Nothing in the reward says that any position
+matters more than another, yet across 5,220 successful peptides **P2 is 44% methionine and 42%
+leucine, and P9 is 86% valine** — the canonical B- and F-pocket anchors of HLA-A\*02:01. Scored
+against NetMHCpan-4.1, a predictor never in the training loop, **79.7% of the best configuration's
+peptides clear its own strong-binder threshold against 1.5% of random controls**.
+
+**What none of this establishes.** Every score here is a predictor's opinion, not a binding
+measurement. NetMHCpan-4.1 and MHCflurry 2.x are trained largely on overlapping mass-spec data, so
+their agreement rules out overfitting peculiar to one model, not the bias both inherit. All results
+are three seeds at one budget, one allele, and one peptide length.
+
+## Figures
+
+In `results/figures/` as slide-style PNGs, and in `results/figures/paper/` as vector PDFs with a
+`captions.tex` alongside. The report groups several of these into its own composite panels, so its
+figure numbers do not match the filenames.
+
+| figure | shows |
 | --- | --- |
-| 1. `setup.sh` + oracle smoke test | done |
-| 2. Mutation environment + random-mutation baseline | done |
-| 3. REINFORCE, `moving_avg` baseline | done |
-| 4. Other baseline modes, entropy switch, logging | done |
-| 5. Greedy + random-search baselines, full grid | done |
-| 6. Figures, anchor-motif check | done |
-| 7a. Supplemental experiment 1: entropy dose-response | done |
-| 7b. Supplemental experiment 2: same-start diversity | done |
-| 8. Level 3 walkthrough (trace figures + term mapping) | done |
-| 9. Second-oracle (NetMHCpan) check | done — 784 peptides, by hand |
-
-55 tests pass (`python -m pytest tests/ -q`).
+| `fig1a_system_diagram` | the mutation MDP end to end, one episode |
+| `fig1b_experiment_design` | the factorial design and its oracle-call budget |
+| `fig2_budget_honest` | successes per 1000 calls against the reference methods |
+| `fig3_learning_curves` | mean terminal score vs cumulative oracle calls |
+| `fig4_calls_to_75pct` | sample efficiency by cell — flat |
+| `fig5a_grad_variance_raw` | raw tr(Σ) — scale-dependent, misleading alone |
+| `fig5b_grad_variance_scalefree` | tr(Σ)/(mean‖g‖)² — the ordering reverses |
+| `fig6_entropy_dose_response` | β extended to 0.1 and 0.3 |
+| `fig7_pooled_diversity` | batch diversity, confounded by start states |
+| `fig8_fixed_start_diversity` | same-start diversity — the policy's own spread |
+| `fig9_anchor_motif` | P2/P9 frequencies against the known anchors |
+| `figS1`–`figS8` | the same panels at the stricter 0.9 threshold |
+| `figS9_second_oracle_netmhcpan-4.1` | MHCflurry vs NetMHCpan-4.1, per group |
 
 ## Setup
 
@@ -47,7 +101,7 @@ oracle call scores at most a few dozen 9-mers and thread contention costs more t
 
 ```bash
 python -m pep_reinforce.smoke_test     # scores known epitopes, checks the oracle
-python -m pytest tests/ -q             # 55 tests, ~30 s
+python -m pytest tests/ -q             # 68 tests, ~100 s
 ```
 
 ## Reproducing the results
@@ -55,8 +109,9 @@ python -m pytest tests/ -q             # 55 tests, ~30 s
 ```bash
 sbatch scripts/submit_grid.sbatch        # 54 cells -> results/runs/
 sbatch scripts/submit_references.sbatch  # 9 reference runs
-python scripts/make_figures.py           # fig2-5b,7,9 + figS1-S8 + summary_table.csv
-python scripts/make_design_figure.py     # fig1b (design schematic; reads results/ for its counts)
+python scripts/make_figures.py           # fig2-5b, 7, 9 + figS1-S8 + summary_table.csv
+python scripts/make_design_figure.py     # fig1b (counts read from results/)
+python scripts/make_schematic.py         # fig1a
 
 # Supplemental experiment 1: entropy dose-response (45 cells, also saves weights)
 sbatch scripts/submit_entropy_sweep.sbatch
@@ -65,176 +120,80 @@ python scripts/make_entropy_figure.py    # fig6
 # Supplemental experiment 2: same-start diversity (reads experiment 1's weights)
 python scripts/run_diversity_check.py    # ~6 min serial, no Slurm needed
 python scripts/make_diversity_figure.py  # fig8
+```
 
-# Walkthrough figures (needs a checkpoint from experiment 1)
-python scripts/make_trace.py             # walkthrough figures + docs/LEVEL3_TRACE.md
+Each array task is ~11 minutes on one CPU and they all run in parallel. The two supplemental
+experiments are deliberately separate scripts: experiment 1 trains and saves weights, experiment 2
+only measures, so the second can be re-run with different settings without spending another oracle
+call on training.
+
+The held-out-oracle check is semi-manual by design. NetMHCpan is licence-gated and this repo does
+not script submissions to a public academic web service, so the automation stops at a peptide list
+and picks up again at the parser:
+
+```bash
+python scripts/second_oracle.py export            # writes the peptide list
+# ... score it by hand at the NetMHCpan-4.1 web server, save the raw output ...
+python scripts/second_oracle.py compare --scores <file> --label netmhcpan-4.1
 ```
 
 ### Figures for a write-up rather than a deck
 
-Every figure script takes `--style paper`, which re-renders the same figure as a
-vector PDF in a serif face at a 5.5 in single column (`--paper-width` changes
-that), into `results/figures/paper/`:
+Every figure script takes `--style paper`, which re-renders the same figure as a vector PDF in a
+serif face at a 5.5 in single column (`--paper-width` changes that), into `results/figures/paper/`:
 
 ```bash
 python scripts/make_figures.py --style paper
 python scripts/make_entropy_figure.py --style paper
 python scripts/make_diversity_figure.py --style paper
+python scripts/make_design_figure.py --style paper
 python scripts/make_schematic.py --style paper   # see the note it prints
 ```
 
-Paper figures carry no title and no explanatory note. That text is a caption's
-job in a write-up, and a figure that prints it inside the image as well says the
-same thing twice, at a size the typesetter cannot control and in pixels the reader
-cannot select or search. Nothing is lost in the move: the scripts also write
-`captions.tex` next to the PDFs, holding every title and note as a ready-to-paste
-`figure` environment, so the claim a slide makes and the claim the paper makes
-come from the same string in the same source file.
-
-Only the panel titles and the data annotations (reference lines, direct series
-labels, bar values) are drawn in both styles, because those name the data and no
-caption can stand in for them.
-
-Each array task is ~7 minutes on one CPU and they all run in parallel.
-The two supplemental experiments are deliberately separate scripts: experiment 1
-trains and saves weights, experiment 2 only measures, so the second can be re-run
-with different settings without spending another oracle call on training.
-
-## Reading order
-
-| document | what it is |
-| --- | --- |
-| [docs/pep-reinforce-paper.pdf](docs/pep-reinforce-paper.pdf) | **the project report** — the finished write-up |
-| [RESULTS.md](RESULTS.md) | the numbers, and the five findings |
-| [DESIGN.md](DESIGN.md) | why the design is what it is |
-| [MANIFEST.md](MANIFEST.md) | every file, tagged by what breaks without it |
-| [docs/TERM_SHEET.md](docs/TERM_SHEET.md) | every RL term, defined against this code |
-| [docs/PAPER_OUTLINE.md](docs/PAPER_OUTLINE.md) | the write-up skeleton + the 9 sign-off decisions |
-| [docs/LEVEL3_TRACE.md](docs/LEVEL3_TRACE.md) | one episode, every intermediate number |
-| [docs/INVENTORY.md](docs/INVENTORY.md) | narrative tour of the codebase |
-
-`docs/` holds material written to explain the project. Nothing in `results/`
-depends on it — see [MANIFEST.md](MANIFEST.md) §6.
+Paper figures carry no title and no explanatory note — that text is a caption's job, and a figure
+printing it inside the image says the same thing twice at a size the typesetter cannot control.
+Nothing is lost in the move: the scripts also write `captions.tex` next to the PDFs, holding every
+title and note as a ready-to-paste `figure` environment, so the claim a slide makes and the claim
+the paper makes come from the same string in the same source file. Only panel titles and data
+annotations (reference lines, direct series labels, bar values) are drawn in both styles, because
+those name the data and no caption can stand in for them.
 
 ## The MDP
 
-- **State** — a 9-mer as indices 0..19, plus the step count. The allele is fixed, so it is not in the state.
-- **Action** — `(position, new amino acid)`, with the amino acid already at that position masked out,
-  so 9 x 19 = 171 legal actions.
+- **State** — a 9-mer as indices 0..19, plus the step count. The allele is fixed, so it is not in
+  the state.
+- **Action** — `(position, new amino acid)`, with the amino acid already at that position masked
+  out, so 9 x 19 = 171 legal actions.
 - **Transition** — deterministic: apply the substitution.
 - **Initial state** — a uniformly random 9-mer. `MutationEnv(start_peptides=[...])` swaps in a pool
   (e.g. real proteome 9-mers) without touching anything else.
-- **Reward** — 0 at every step except the terminal one, where it is the MHCflurry presentation score
-  of the final peptide. `gamma = 1`.
-- **Termination** — after `n_steps` mutations (default 5). See *early stopping* below.
+- **Reward** — 0 at every step except the terminal one, where it is the MHCflurry presentation
+  score of the final peptide. `gamma = 1`.
+- **Termination** — after `n_steps` mutations (default 5), or early once the score clears the
+  threshold.
 
-## The oracle
+## Oracle-call accounting
 
-`MHCflurryOracle` wraps `Class1PresentationPredictor` for one allele and returns the
-**presentation score** in [0, 1], with **no flanking sequence**.
-
-This works, and it is not a degraded path. The presentation score is a logistic regression over
-(affinity percentile, antigen-processing score), and MHCflurry ships *two* of those regressions
-alongside *two* processing predictors — one pair trained with N/C flanks, one pair trained without.
-Passing no flanks selects the `without_flanks` pair, which is a model trained for exactly this case:
-
-```
-                intercept  affinity_score  processing_score
-without_flanks   -6.97600       11.603340          3.388554
-with_flanks      -7.20294       11.426708          4.025857
-```
-
-The reward is therefore "probability this peptide is presented by HLA-A\*02:01, judged from the
-peptide alone". Flanks would add real information — `NLVPMVATV` scores 0.900 bare and 0.965 inside a
-poly-A context — but since we mutate peptides with no parent protein, there is no flank to supply,
-and the no-flank model is the right one. The choice is consistent across every method we compare.
-
-Sanity check, scored bare:
-
-| Peptide | Score | |
-| --- | --- | --- |
-| YLLEMLWRL | 0.996 | EBV LMP1 |
-| NLVPMVATV | 0.900 | CMV pp65 |
-| GILGFVFTL | 0.850 | influenza A M1 58–66 |
-| GLCTLVAML | 0.640 | EBV BMLF1 |
-| KKKKKKKKK | 0.003 | |
-
-Two caveats. MHCflurry runs in **float32**, so a peptide's score moves by ~1e-8 depending on what
-else is in its batch; reproducibility claims belong to the policy RNG, not to oracle bits. And
-MHCflurry supports 8–15mers — restricting to 9-mers is this project's choice, not a model limit.
-
-### Counting oracle calls
+`MHCflurryOracle` wraps `Class1PresentationPredictor` for one allele and returns the presentation
+score in [0, 1], with no flanking sequence.
 
 **One oracle call = one peptide scored.** Every method is compared at an equal number of these,
-because that is the unit greedy hill-climbing is expensive in (171 peptides per step). `Oracle`
-tracks `n_calls` and accepts a hard `budget` that raises `OracleBudgetExceeded` when passed.
+because that is the unit greedy hill-climbing is expensive in. `Oracle` tracks `n_calls` and
+accepts a hard `budget` that raises `OracleBudgetExceeded` when passed. A memo cache exists
+(`cache=True`) but is **off by default**: it would make "oracle calls" ambiguous, and it helps
+greedy, which re-scores the same peptides constantly, far more than it helps REINFORCE.
 
-A memo cache exists (`cache=True`) but is **off by default**: it would make "oracle calls" ambiguous
-and it helps greedy, which re-scores the same peptides constantly, far more than it helps REINFORCE.
+Early stopping is **more** expensive, not less — deciding whether to stop at step `t` means scoring
+the peptide at step `t`, so an episode costs up to `n_steps` calls rather than one. It is kept on
+anyway, because it lets the agent commit to a win, and because a successful episode then ends
+early, which makes "oracle calls to reach a fixed success rate" a real sample-efficiency metric
+rather than a restatement of the episode count. Two consequences when reading any result:
 
-### Early stopping
-
-SPEC.md asks for "terminate early if the score exceeds 0.75" *and* "only score the peptide at
-termination, so an early stop costs one oracle call". Those cannot both hold — deciding whether to
-stop at step `t` means scoring the peptide at step `t`. So it is an explicit option:
-
-| `early_stop_threshold` | Behaviour | Cost |
-| --- | --- | --- |
-| `0.75` (default) | score after every mutation, stop when it passes | up to `n_steps` calls/episode |
-| `None` | score only at `t = n_steps` | exactly 1 call/episode |
-
-Early stopping is **more** expensive, not less — the spec had this backwards. We keep it on anyway,
-because it lets the agent *commit* to a win (without it, a good peptide at step 2 must still be
-mutated three more times, and a uniformly random forced mutation costs a high scorer ~0.23
-presentation score), and because a successful episode then ends early, which makes "oracle calls to
-reach a fixed success rate" a real sample-efficiency metric rather than a restatement of the episode
-count.
-
-Two consequences when reading any result:
-
-- Episode length becomes policy-dependent, so a better policy gets more episodes from the same
-  budget. **Compare at equal calls, never equal updates.**
+- Episode length is policy-dependent, so a better policy gets more episodes from the same budget.
+  **Compare at equal calls, never equal updates.**
 - The terminal reward is **truncated** — an episode stops at the first peptide over the threshold,
-  not the best one it might have reached. That biases mean terminal reward *down* while pushing
-  success rate *up*, so every method compared must run under the same stopping rule.
-
-`success_threshold=0.75` is reporting-only and never changes dynamics.
-
-## Where we start from: the feedback-free references
-
-2000 episodes x 3 seeds, uniformly random start states, MHCflurry presentation score
- The last column is the budget-honest one:
-
-| Method | T | Early stop | Mean score | Success rate | Calls/ep | **Successes / 1k calls** |
-| --- | --- | --- | --- | --- | --- | --- |
-| random start (no mutations) | — | off | 0.0462 ± 0.0026 | 1.48% | 1.00 | **14.8 ± 2.5** |
-| random mutation | 1 | off | 0.0462 ± 0.0018 | 1.53% | 1.00 | **15.3 ± 2.0** |
-| random mutation | 5 | off | 0.0465 ± 0.0034 | 1.50% | 1.00 | **15.0 ± 2.7** |
-| random mutation | 20 | off | 0.0472 ± 0.0021 | 1.38% | 1.00 | **13.8 ± 4.3** |
-| random mutation | 5 | 0.75 | 0.0605 ± 0.0029 | 3.62% | 4.91 | **7.4 ± 0.5** |
-| random mutation | 20 | 0.75 | 0.1168 ± 0.0033 | 10.55% | 18.87 | **5.6 ± 0.2** |
-
-Three things to carry forward.
-
-**Random mutation without early stopping is indistinguishable from not mutating at all**, at any T.
-That is correct, not a bug: uniform random substitution is a random walk whose stationary
-distribution is the uniform distribution over 9-mers, which is where episodes started. It confirms
-the environment does nothing accidentally helpful, and makes the null hypothesis sharp — any
-improvement REINFORCE shows is the learning, not the mutation operator.
-
-**Early stopping flatters per-episode numbers and hurts per-call ones.** It hands random mutation
-5 lottery tickets instead of 1, so success rate more than doubles (1.5% → 3.6%, and 10.6% at T=20)
-while efficiency halves (15.0 → 7.4 → 5.6 successes per 1k calls). This is why the
-`successes_per_1k_calls` column exists, and why a baseline must never be quoted under a different
-stopping rule than the method it is compared to.
-
-**The bar is ~15 successes per 1000 oracle calls** — plain random sampling. Under early stopping at
-T=5 (4.91 calls/episode), REINFORCE needs a per-episode success rate above **~7.4%** merely to *tie*
-uniform random sampling. That is the number the ablation has to clear, and it is a far harder target
-than "mean reward goes up".
-
-Also note the score distribution is **very skewed** (mean 0.046, median 0.0075), so mean terminal
-reward is a tail statistic and should always be shown beside the success rate.
+  not the best one it might have reached. That biases mean terminal reward down while pushing
+  success rate up, so every method must run under the same stopping rule.
 
 ## Layout
 
@@ -245,11 +204,18 @@ requirements.txt         pinned; MHCflurry 2.5.x is PyTorch, no TensorFlow
 pep_reinforce/
   oracle.py              MHCflurryOracle, ToyOracle, call counting and budgets
   env.py                 the mutation MDP, batched
-  baselines.py           random_start, random_mutation
+  policy.py              factorized masked policy + value network
+  reinforce.py           the training loop, baseline and entropy switches
+  baselines.py           random mutation, random search, greedy hill-climb
+  fixed_start.py         the same-start-state diversity probe
   metrics.py             success rate, diversity, summary
-  smoke_test.py          build step 1 check
-tests/                   24 tests; the MHCflurry ones skip without models
-results/                 small CSVs, committed so figures can be rebuilt
+  plotstyle.py           shared figure style; slide and paper render targets
+  smoke_test.py          oracle check
+configs/                 grid.yaml, entropy_sweep.yaml
+scripts/                 runners, Slurm array jobs, figure scripts
+tests/                   68 tests; the MHCflurry ones skip without models
+results/                 run logs, summary tables, figures
+docs/                    the report
 ```
 
 `ToyOracle` is a deterministic motif-match reward so the environment tests run in 0.1 s without

@@ -8,7 +8,7 @@
 # retrain the published beta=0 cells and reproduce results/runs/ byte-for-byte.
 #
 # Writes to results/entropy_sweep/, NOT results/runs/ -- the 54 published runs
-# behind RESULTS.md stay exactly as they are. Also saves policy weights, which is
+# of the main grid stay exactly as they are. Also saves policy weights, which is
 # what EXPERIMENT 2 (scripts/run_diversity_check.py) reads.
 #
 # Check progress:  squeue -u $USER

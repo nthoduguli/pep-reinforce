@@ -27,13 +27,13 @@ thresholds: [0.75, 0.9]
 # The oracle is ~97% of runtime, so this is a statistical choice, not a compute one.
 budget: 256000
 
-# Fixed after scripts/pilot_lr.py, on the TRAINING oracle only (SPEC.md: never tune
-# on the held-out oracle). Chosen on calls-to-75%-success rather than final success
+# Fixed after scripts/pilot_lr.py, on the TRAINING oracle only -- never tuned
+# on the held-out oracle. Chosen on calls-to-75%-success rather than final success
 # rate, because the policy saturates well inside the budget. 3e-3 is NOT the fastest
 # cell: 1e-2 is, but it drives policy entropy to 0.19 on its own, which would confound
 # the entropy ablation. `python scripts/pilot_lr.py` sweeps all six rates in one pass
 # and reproduces results/pilot_lr.csv exactly; it prints this divergence as a NOTE.
 lr: 3.0e-3
 
-# Fixed by SPEC.md and by the timing measurements, not swept:
+# Fixed by the timing measurements, not swept:
 #   n_episodes 64, n_steps 5, embed_dim 32, hidden 128
