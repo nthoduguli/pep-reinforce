@@ -255,7 +255,8 @@ In `results/figures/`, each at both thresholds (`_t0.75` / `_t0.9`):
 | `fig3_learning_curves` | mean reward vs oracle calls — the stability finding |
 | `fig2_budget_honest` | successes/1000 calls vs the reference methods (log scale) |
 | `fig4_calls_to_75pct` | sample efficiency by cell — the flat result (50% target: `figS1`) |
-| `fig5_grad_variance` | two panels: raw tr(Σ) and the scale-free version. Show both or neither |
+| `fig5a_grad_variance_raw` | raw tr(Σ) — scale-dependent, and misleading on its own |
+| `fig5b_grad_variance_scalefree` | tr(Σ)/(mean‖g‖)² — the ordering reverses. Show with fig5a or not at all |
 | `fig7_pooled_diversity` | the POOLED metric, confounded by start states — read with fig8 |
 | `fig9_anchor_motif` | P2/P9 frequencies vs the known anchors |
 

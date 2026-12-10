@@ -125,3 +125,31 @@ def test_apply_style_clears_captions_from_a_previous_run(tmp_path):
     out = tmp_path / "c.tex"
     plotstyle.write_captions(out)
     assert "stale" not in out.read_text()
+
+
+def test_report_order_sorts_lettered_figures_under_their_number():
+    """fig5a/fig5b belong between fig4 and fig6, not after everything else.
+
+    The first version of the sort key required the part after "fig" to be all
+    digits, so any lettered figure fell into the catch-all bucket and landed at the
+    end of captions.tex -- which has to be unpicked by hand before it can be pasted.
+    """
+    stems = [
+        "figS6b_grad_variance_scalefree_t0.9.pdf",
+        "fig9_anchor_motif.pdf",
+        "fig5b_grad_variance_scalefree.pdf",
+        "fig1a_system_diagram.pdf",
+        "figS1_calls_to_50pct.pdf",
+        "fig5a_grad_variance_raw.pdf",
+        "figS6a_grad_variance_raw_t0.9.pdf",
+        "fig10_not_a_real_figure.pdf",
+        "unnumbered_something.pdf",
+    ]
+    ordered = sorted(
+        ((s, None, []) for s in stems), key=plotstyle._report_order
+    )
+    assert [e[0].split("_")[0] for e in ordered] == [
+        "fig1a", "fig5a", "fig5b", "fig9", "fig10",
+        "figS1", "figS6a", "figS6b",
+        "unnumbered",
+    ]

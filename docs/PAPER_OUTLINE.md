@@ -39,7 +39,7 @@ Companion figures: `results/figures/fig1a_system_diagram.png` (one run) and
 ## 4. Results
 
 - The baseline cuts raw gradient variance ~38x and prevents late-training decay;
-  sample efficiency is unchanged. Scale-free, the ordering reverses (fig5).
+  sample efficiency is unchanged. Scale-free, the ordering reverses (fig5a vs fig5b).
 - 288 successes per 1000 calls vs 13.9 (random search) and 2.4 (greedy); P2 recovers
   L/M and P9 recovers V.
 
@@ -52,7 +52,8 @@ Companion figures: `results/figures/fig1a_system_diagram.png` (one run) and
 
 ## Figures
 
-- Main: system diagram; equal-budget comparison; gradient variance by baseline mode.
+- Main: system diagram; experiment design; equal-budget comparison; gradient
+  variance by baseline mode, raw and scale-free (fig5a/fig5b — never one alone).
 - Supplementary: learning curves, calls-to-threshold, diversity, anchor motif, the
   0.9 robustness arm.
 

@@ -75,7 +75,7 @@ no MHCflurry and finishes in seconds.
 | `results/entropy_sweep/` | 25 MB | 45 supplemental cells + 45 checkpoints |
 | `results/diversity_check/` | small | 45 fixed-start CSVs, measured from those checkpoints |
 | `results/references/` | 13 MB | 9 reference-method runs |
-| `results/figures/` | 4.7 MB | 19 PNGs |
+| `results/figures/` | 6.6 MB | 21 PNGs |
 | `results/logs/` | — | Slurm stdout for all 108 array tasks |
 
 **13.8 M oracle calls** in the published grid, **~11.5 M** more in the supplemental

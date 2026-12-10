@@ -64,7 +64,8 @@ FIGURE_NAMES = {
     ("budget_honest", 0.75, None): "fig2_budget_honest",
     ("learning_curves", 0.75, None): "fig3_learning_curves",
     ("calls_to", 0.75, 0.75): "fig4_calls_to_75pct",
-    ("grad_variance", 0.75, None): "fig5_grad_variance",
+    ("grad_variance_raw", 0.75, None): "fig5a_grad_variance_raw",
+    ("grad_variance_scalefree", 0.75, None): "fig5b_grad_variance_scalefree",
     # fig1a system diagram -> make_schematic.py
     # fig6 entropy dose-response -> make_entropy_figure.py
     ("pooled_diversity", 0.75, None): "fig7_pooled_diversity",
@@ -76,7 +77,8 @@ FIGURE_NAMES = {
     ("budget_honest", 0.9, None): "figS3_budget_honest_t0.9",
     ("calls_to", 0.9, 0.50): "figS4_calls_to_50pct_t0.9",
     ("calls_to", 0.9, 0.75): "figS5_calls_to_75pct_t0.9",
-    ("grad_variance", 0.9, None): "figS6_grad_variance_t0.9",
+    ("grad_variance_raw", 0.9, None): "figS6a_grad_variance_raw_t0.9",
+    ("grad_variance_scalefree", 0.9, None): "figS6b_grad_variance_scalefree_t0.9",
     ("pooled_diversity", 0.9, None): "figS7_pooled_diversity_t0.9",
     ("anchor_motif", 0.9, None): "figS8_anchor_motif_t0.9",
 }
@@ -554,35 +556,99 @@ def _endpoint_mean(baseline: str, coef: float, threshold: float, field: str):
     return float(curves.mean(axis=0)[-1])
 
 
-def fig_grad_variance(threshold: float, coef: float) -> None:
-    """Raw and scale-free gradient noise, side by side.
+GRAD_PANELS = [
+    {
+        "slug": "grad_variance_raw",
+        "field": "grad_var",
+        "ylabel": r"$\frac{1}{B}\sum_i \|g_i-\bar g\|^2$",
+        "headline": "Raw gradient variance: scale-dependent",
+    },
+    {
+        "slug": "grad_variance_scalefree",
+        "field": "grad_var_normalised",
+        "ylabel": r"$\frac{1}{B}\sum_i \|g_i-\bar g\|^2\ /\ (\frac{1}{B}\sum_i\|g_i\|)^2$",
+        "headline": "Scale-free: noise per unit gradient size",
+    },
+]
 
-    Both panels are necessary, and showing only the left one would be misleading.
+
+def fig_grad_variance(threshold: float, coef: float) -> None:
+    """Raw and scale-free gradient noise, as two figures that must be read together.
+
     tr(Sigma) grows with the SIZE of the gradients, and `none` never centres its
     advantage -- with terminal rewards in [0,1] its advantages are all positive and
     average ~0.9, so its gradients are an order of magnitude longer. Dividing by the
     mean per-episode norm squared is invariant to rescaling every gradient by any
-    constant, so the right panel asks the question the left one cannot: is this
+    constant, so the scale-free figure asks the question the raw one cannot: is this
     estimator noisier, or merely bigger?
+
+    These were one two-panel figure until they were split. Showing the raw one alone
+    is the misreading the pair exists to prevent, so each note names the other by
+    number and says so.
     """
     import matplotlib.pyplot as plt
 
-    fig, axes = plt.subplots(1, 2, figsize=plotstyle.size((12.5, 4.6), (5.5, 2.6)))
-    specs = [
-        ("grad_var", r"$\frac{1}{B}\sum_i \|g_i-\bar g\|^2$", "Raw: scale-dependent"),
-        (
-            "grad_var_normalised",
-            r"$\frac{1}{B}\sum_i \|g_i-\bar g\|^2\ /\ (\frac{1}{B}\sum_i\|g_i\|)^2$",
-            "Scale-free: noise per unit gradient size",
-        ),
-    ]
-    for ax, (field, ylabel, panel_title) in zip(axes, specs):
+    # Measured at the curve endpoints the figures label, never hard-coded: they
+    # differ by nearly 10x between the two thresholds, and a stale constant printed
+    # on a figure is exactly what survives into a write-up.
+    raw_end = {b: _endpoint_mean(b, coef, threshold, "grad_var") for b in BASELINE_ORDER}
+    norm_end = {b: _endpoint_mean(b, coef, threshold, "grad_norm") for b in BASELINE_ORDER}
+    others = [b for b in BASELINE_ORDER if b != "none"]
+    have = (
+        raw_end.get("none")
+        and norm_end.get("none")
+        and all(raw_end.get(b) and norm_end.get(b) for b in others)
+    )
+    if have:
+        raw_gap = float(np.mean([raw_end["none"] / raw_end[b] for b in others]))
+        norm_gap = float(np.mean([norm_end["none"] / norm_end[b] for b in others]))
+    else:
+        raw_gap = norm_gap = None
+
+    names = {
+        panel["slug"]: figure_name(panel["slug"], threshold).rsplit(".", 1)[0].split("_")[0]
+        for panel in GRAD_PANELS
+    }
+    raw_name, free_name = names["grad_variance_raw"], names["grad_variance_scalefree"]
+
+    if raw_gap is not None:
+        notes = {
+            "grad_variance_raw": (
+                f"With no baseline the gradient noise looks ~{raw_gap:.0f}x larger. "
+                f"Read this with {free_name} or not at all: tr($\Sigma$) scales with "
+                "the SIZE of the gradients,\nand this figure cannot tell a noisier "
+                "estimator from a merely bigger one. On its own it overstates what "
+                "the baseline does."
+            ),
+            "grad_variance_scalefree": (
+                "Divide by the mean per-episode gradient norm squared -- invariant "
+                "to rescaling every gradient by any constant -- and the ordering "
+                f"REVERSES against {raw_name}.\nWith no baseline the advantage is "
+                f"never centred, so its gradients are {norm_gap:.1f}x longer, and "
+                f"{norm_gap:.1f}\u00b2 \u2248 {norm_gap ** 2:.0f} is more than enough "
+                f"to account for the ~{raw_gap:.0f}x raw gap. The baseline shrinks "
+                "gradients; it does not reduce relative noise."
+            ),
+        }
+    else:
+        notes = {
+            "grad_variance_raw": (
+                f"Scale-dependent: read with {free_name}, which divides out gradient "
+                "size."
+            ),
+            "grad_variance_scalefree": (
+                f"Noise per unit gradient size. The ordering reverses against "
+                f"{raw_name}."
+            ),
+        }
+
+    for panel in GRAD_PANELS:
+        fig, ax = plt.subplots(figsize=plotstyle.size((7.8, 4.6), (5.5, 3.0)))
         labels: list[tuple[float, float, str, str]] = []
         for baseline in BASELINE_ORDER:
-            runs = runs_for(baseline, coef, threshold)
             # grad_var is only measured every grad_var_every updates; rest are nan.
             trimmed = []
-            for r in runs:
+            for r in runs_for(baseline, coef, threshold):
                 keep = (
                     np.isfinite(r["grad_var"])
                     & (r["grad_var"] > 0)
@@ -600,7 +666,7 @@ def fig_grad_variance(threshold: float, coef: float) -> None:
             got = seed_band(
                 ax,
                 trimmed,
-                field,
+                panel["field"],
                 BASELINE_COLOURS[baseline],
                 BASELINE_LABELS[baseline],
                 smooth=0.08,
@@ -612,42 +678,17 @@ def fig_grad_variance(threshold: float, coef: float) -> None:
                 )
         ax.set_yscale("log")
         ax.set_xlabel("cumulative oracle calls")
-        ax.set_ylabel(ylabel)
-        plotstyle.panel_title(ax, panel_title, fontsize=11)
+        ax.set_ylabel(panel["ylabel"])
         ax.margins(x=0.22)
         place_direct_labels(ax, labels)
-    axes[0].legend(loc="lower left")
-    # Both ratios are measured at the curve endpoints the figure labels, not
-    # hard-coded: they differ by nearly 10x between the two thresholds, and a stale
-    # constant printed on a figure is exactly what survives into a write-up.
-    raw_end = {b: _endpoint_mean(b, coef, threshold, "grad_var") for b in BASELINE_ORDER}
-    norm_end = {b: _endpoint_mean(b, coef, threshold, "grad_norm") for b in BASELINE_ORDER}
-    others = [b for b in BASELINE_ORDER if b != "none"]
-    have = raw_end.get("none") and all(raw_end.get(b) and norm_end.get(b) for b in others)
-    if have and norm_end.get("none"):
-        raw_gap = float(np.mean([raw_end["none"] / raw_end[b] for b in others]))
-        norm_gap = float(np.mean([norm_end["none"] / norm_end[b] for b in others]))
-        grad_note = (
-            f"Read both panels or neither. Left: no baseline looks ~{raw_gap:.0f}x "
-            "noisier. Right: divide by the mean per-episode gradient norm squared "
-            "and the ordering REVERSES.\nWith no baseline the advantage is never "
-            f"centred, so its gradients are {norm_gap:.1f}x longer, and "
-            f"{norm_gap:.1f}\u00b2 \u2248 {norm_gap ** 2:.0f} is more than enough to "
-            "account for the raw gap. The baseline shrinks gradients; it does not "
-            "reduce relative noise."
+        ax.legend(loc="best")
+        plotstyle.axes_title(
+            ax,
+            f"{panel['headline']} (entropy {coef:g}, threshold {threshold:g})",
         )
-    else:
-        grad_note = (
-            "Read both panels or neither. Left is scale-dependent; right divides by "
-            "the mean per-episode gradient norm squared and the ordering REVERSES."
-        )
-    plotstyle.note(fig, 0.045, -0.015, grad_note)
-    plotstyle.figure_title(
-        fig,
-        f"Is it noisier, or just bigger? (entropy {coef:g}, threshold {threshold:g})",
-    )
-    fig.tight_layout(rect=plotstyle.rect((0, 0.06, 1, 0.92)))
-    finish(fig, figure_name("grad_variance", threshold))
+        plotstyle.note(fig, 0.045, -0.015, notes[panel["slug"]])
+        fig.tight_layout(rect=plotstyle.rect((0, 0.06, 1, 0.93)))
+        finish(fig, figure_name(panel["slug"], threshold))
 
 
 def fig_diversity(threshold: float) -> None:

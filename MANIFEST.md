@@ -106,7 +106,7 @@ entire run with **0 tests executed**.
 | `results/entropy_sweep/runs/` | SCIENCE | 45 logs + 45 peptide dumps |
 | `results/entropy_sweep/checkpoints/` | SCIENCE | 45 × `.pt`, **gitignored** |
 | `results/diversity_check/` | SCIENCE | 45 fixed-start CSVs |
-| `results/figures/` | CORE/SCIENCE | 19 PNGs: fig1a, fig1b, fig2–fig9 (main) + figS1–figS9 (supplementary) |
+| `results/figures/` | CORE/SCIENCE | 21 PNGs: fig1a, fig1b, fig2–fig5a/5b, fig6–fig9 (main) + figS1–figS9 (supplementary) |
 | `results/figures/paper/` | CORE/SCIENCE | the same figures as vector PDFs + `captions.tex`, from `--style paper` |
 | `results/figures/walkthrough/` | LEARN | 2 walkthrough figures, outside the numbered set |
 | `results/pilot_lr.csv` | PROV | cited in caveats |

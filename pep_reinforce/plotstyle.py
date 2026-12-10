@@ -16,6 +16,8 @@ Two rules that the figures below depend on:
 
 from __future__ import annotations
 
+import re
+
 SURFACE = "#ffffff"
 TEXT_PRIMARY = "#191919"
 TEXT_SECONDARY = "#666666"
@@ -407,6 +409,9 @@ def _latex(text: str) -> str:
     return "".join(out)
 
 
+_FIGNUM = re.compile(r"^fig(S?)(\d+)([a-z]*)$")
+
+
 def _report_order(entry) -> tuple:
     """Sort key: main figures by number, then supplementary, then anything else.
 
@@ -416,11 +421,14 @@ def _report_order(entry) -> tuple:
     """
     stem = entry[0].rsplit(".", 1)[0]
     head = stem.split("_", 1)[0]
-    if head.startswith("figS") and head[4:].isdigit():
-        return (1, int(head[4:]), stem)
-    if head.startswith("fig") and head[3:].isdigit():
-        return (0, int(head[3:]), stem)
-    return (2, 0, stem)
+    # A figure may carry a letter suffix where one number covers several figures
+    # (fig1a/fig1b, fig5a/fig5b): sort those together, in letter order, under their
+    # shared number rather than after everything else.
+    match = _FIGNUM.match(head)
+    if match:
+        supplementary, number, suffix = match.groups()
+        return (1 if supplementary else 0, int(number), suffix, stem)
+    return (2, 0, "", stem)
 
 
 def write_captions(path) -> None:

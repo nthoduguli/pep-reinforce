@@ -25,9 +25,16 @@
 
 \begin{figure}[t]
   \centering
-  \includegraphics[width=\linewidth]{{figures/fig5_grad_variance}.pdf}
-  \caption{\textbf{Is it noisier, or just bigger? (entropy 0.01, threshold 0.75).} Read both panels or neither. Left: no baseline looks $\sim$38x noisier. Right: divide by the mean per-episode gradient norm squared and the ordering REVERSES. With no baseline the advantage is never centred, so its gradients are 11.7x longer, and 11.7$^2$ $\approx$ 136 is more than enough to account for the raw gap. The baseline shrinks gradients; it does not reduce relative noise.}
-  \label{fig:fig5_grad_variance}
+  \includegraphics[width=\linewidth]{{figures/fig5a_grad_variance_raw}.pdf}
+  \caption{\textbf{Raw gradient variance: scale-dependent (entropy 0.01, threshold 0.75).} With no baseline the gradient noise looks $\sim$38x larger. Read this with fig5b or not at all: tr($\Sigma$) scales with the SIZE of the gradients, and this figure cannot tell a noisier estimator from a merely bigger one. On its own it overstates what the baseline does.}
+  \label{fig:fig5a_grad_variance_raw}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{{figures/fig5b_grad_variance_scalefree}.pdf}
+  \caption{\textbf{Scale-free: noise per unit gradient size (entropy 0.01, threshold 0.75).} Divide by the mean per-episode gradient norm squared -- invariant to rescaling every gradient by any constant -- and the ordering REVERSES against fig5a. With no baseline the advantage is never centred, so its gradients are 11.7x longer, and 11.7$^2$ $\approx$ 136 is more than enough to account for the $\sim$38x raw gap. The baseline shrinks gradients; it does not reduce relative noise.}
+  \label{fig:fig5b_grad_variance_scalefree}
 \end{figure}
 
 \begin{figure}[t]
@@ -81,9 +88,16 @@
 
 \begin{figure}[t]
   \centering
-  \includegraphics[width=\linewidth]{{figures/figS6_grad_variance_t0.9}.pdf}
-  \caption{\textbf{Is it noisier, or just bigger? (entropy 0.01, threshold 0.9).} Read both panels or neither. Left: no baseline looks $\sim$371x noisier. Right: divide by the mean per-episode gradient norm squared and the ordering REVERSES. With no baseline the advantage is never centred, so its gradients are 21.7x longer, and 21.7$^2$ $\approx$ 470 is more than enough to account for the raw gap. The baseline shrinks gradients; it does not reduce relative noise.}
-  \label{fig:figS6_grad_variance_t0.9}
+  \includegraphics[width=\linewidth]{{figures/figS6a_grad_variance_raw_t0.9}.pdf}
+  \caption{\textbf{Raw gradient variance: scale-dependent (entropy 0.01, threshold 0.9).} With no baseline the gradient noise looks $\sim$371x larger. Read this with figS6b or not at all: tr($\Sigma$) scales with the SIZE of the gradients, and this figure cannot tell a noisier estimator from a merely bigger one. On its own it overstates what the baseline does.}
+  \label{fig:figS6a_grad_variance_raw_t0.9}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{{figures/figS6b_grad_variance_scalefree_t0.9}.pdf}
+  \caption{\textbf{Scale-free: noise per unit gradient size (entropy 0.01, threshold 0.9).} Divide by the mean per-episode gradient norm squared -- invariant to rescaling every gradient by any constant -- and the ordering REVERSES against figS6a. With no baseline the advantage is never centred, so its gradients are 21.7x longer, and 21.7$^2$ $\approx$ 470 is more than enough to account for the $\sim$371x raw gap. The baseline shrinks gradients; it does not reduce relative noise.}
+  \label{fig:figS6b_grad_variance_scalefree_t0.9}
 \end{figure}
 
 \begin{figure}[t]
