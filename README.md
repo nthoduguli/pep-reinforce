@@ -1,7 +1,8 @@
 # pep-reinforce
 
 REINFORCE on a peptide mutation MDP for HLA-A\*02:01 9-mers, with MHCflurry 2.x as the reward oracle.
-Course project for MIT 6.7920. See [SPEC.md](SPEC.md) for the full build spec.
+Course project for MIT 6.7920. The write-up is
+[docs/pep-reinforce-paper.pdf](docs/pep-reinforce-paper.pdf).
 
 **Question:** how much do the REINFORCE baseline and the entropy bonus matter here, and does the
 learned policy generalize to a predictor it never trained against?
@@ -22,7 +23,7 @@ Early stopping makes episode length policy-dependent, so equal updates are not e
 | 7a. Supplemental experiment 1: entropy dose-response | done |
 | 7b. Supplemental experiment 2: same-start diversity | done |
 | 8. Level 3 walkthrough (trace figures + term mapping) | done |
-| 9. Second-oracle (NetMHCpan) check | not started — optional, by hand |
+| 9. Second-oracle (NetMHCpan) check | done — 784 peptides, by hand |
 
 55 tests pass (`python -m pytest tests/ -q`).
 
@@ -103,7 +104,8 @@ with different settings without spending another oracle call on training.
 
 | document | what it is |
 | --- | --- |
-| [RESULTS.md](RESULTS.md) | the numbers, and the four findings |
+| [docs/pep-reinforce-paper.pdf](docs/pep-reinforce-paper.pdf) | **the project report** — the finished write-up |
+| [RESULTS.md](RESULTS.md) | the numbers, and the five findings |
 | [DESIGN.md](DESIGN.md) | why the design is what it is |
 | [MANIFEST.md](MANIFEST.md) | every file, tagged by what breaks without it |
 | [docs/TERM_SHEET.md](docs/TERM_SHEET.md) | every RL term, defined against this code |

@@ -99,7 +99,8 @@ disk.** Re-running is a provenance ritual here, not a correctness step.
 | `README.md` | 214 | setup, status, reproduction commands |
 | `SPEC.md` | 143 | the original project specification |
 | `DESIGN.md` | 231 | why the design is what it is. **The repo copy is stale** vs the Claude Doc, whose §7 has three logged entries the repo lacks. |
-| `RESULTS.md` | 262 | the numbers, four findings, two supplemental studies |
+| `RESULTS.md` | 316 | the numbers, five findings, two supplemental studies |
+| `docs/pep-reinforce-paper.pdf` | 13 pp | the project report — the finished write-up |
 | `docs/TERM_SHEET.md` | 312 | every RL term defined against this code |
 | `docs/PAPER_OUTLINE.md` | 354 | write-up skeleton, Levels 1–3, the 9 signed-off decisions |
 | `docs/LEVEL3_TRACE.md` | 108 | one episode, every intermediate number |
